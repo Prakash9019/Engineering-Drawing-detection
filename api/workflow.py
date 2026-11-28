@@ -47,7 +47,19 @@ def _event(state: WorkflowState, event: str, **fields: Any) -> None:
     record = emit_event(event, job_id=state["job_id"], **fields)
     _, out = _paths(state)
     append_jsonl(out / "events.jsonl", record)
-    JobStore(out.parent.parent / "jobs.sqlite3").event(state["job_id"], event, **fields)
+    # Worker event persistence is fenced. A worker whose lease expired or was
+    # reclaimed must not continue publishing telemetry as the active attempt.
+    import os
+    from api.store import LeaseLost
+    owner = os.environ.get("CDCI_WORKER_ID")
+    token = os.environ.get("CDCI_LEASE_TOKEN")
+    if owner and token:
+        if not JobStore(out.parent.parent / "jobs.sqlite3").event_if_owned(
+            state["job_id"], owner, int(token), event, **fields
+        ):
+            raise LeaseLost(f"Lease lost while emitting {event} for {state['job_id']}")
+    else:
+        JobStore(out.parent.parent / "jobs.sqlite3").event(state["job_id"], event, **fields)
 
 
 def _run(state: WorkflowState, stage: str, script: str, args: list[str],
