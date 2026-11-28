@@ -1,147 +1,121 @@
-"""FastAPI ingress and local API. Replace local adapters before production."""
+"""FastAPI ingress and local API. Production identity/storage requires adapters."""
 from __future__ import annotations
-import asyncio, json, os, re, uuid
+import asyncio,json,os,re,uuid
 from pathlib import Path
 from typing import Optional
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, Request
+from fastapi import Depends,FastAPI,File,Form,Header,HTTPException,UploadFile,Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse, Response
+from fastapi.responses import FileResponse,StreamingResponse,Response
 from dotenv import load_dotenv
 from api.store import JobStore
 from api.security import require_api_key
 from api.metrics import render_metrics
 from api.schemas import ReviewDecision
 from api.upload_validation import validate_upload
-
 ROOT=Path(__file__).resolve().parents[1]
 load_dotenv(ROOT/".env",override=False)
 RUNTIME=Path(os.getenv("CDCI_RUNTIME_DIR",ROOT/"runtime")).resolve();RUNTIME.mkdir(parents=True,exist_ok=True)
-STORE=JobStore(RUNTIME/"jobs.sqlite3")
-MAX_UPLOAD=int(os.getenv("CDCI_MAX_UPLOAD_BYTES",str(50*1024*1024)))
+STORE=JobStore(RUNTIME/"jobs.sqlite3");MAX_UPLOAD=int(os.getenv("CDCI_MAX_UPLOAD_BYTES",str(50*1024*1024)))
 ALLOWED_DRAWINGS={".pdf",".png",".jpg",".jpeg",".tif",".tiff"}
 ARTIFACT_ALLOWLIST={"final_tags.xlsx","final_hierarchy.xlsx","hierarchy_viewer.html","hierarchy_graph.html",
- "hierarchy_validation_report.xlsx","eval_coverage_report.json","final_tags_vs_annexure4.xlsx",
- "human_review_queue.json","audit_log.json","step8_routing_summary.json"}
+ "hierarchy_validation_report.xlsx","eval_coverage_report.json","final_tags_vs_annexure4.xlsx","human_review_queue.json","audit_log.json","step8_routing_summary.json"}
 app=FastAPI(title="CDCI Drawing Intelligence API",version="0.3.0")
 app.add_middleware(CORSMiddleware,allow_origins=[x.strip() for x in os.getenv("CDCI_CORS_ORIGINS","http://localhost:3000").split(",") if x.strip()],
  allow_credentials=True,allow_methods=["GET","POST"],allow_headers=["Content-Type","X-API-Key","Idempotency-Key","Last-Event-ID"])
-
 def _safe_name(name:str)->str:return re.sub(r"[^A-Za-z0-9._-]","_",Path(name or "upload").name)[:120] or "upload"
-
 async def _save_upload(file:UploadFile,destination:Path,allowed:set[str],max_bytes:int):
-    suffix=Path(file.filename or "").suffix.lower()
-    if suffix not in allowed:raise HTTPException(415,f"Unsupported file type: {suffix or 'none'}")
-    total=0;destination.parent.mkdir(parents=True,exist_ok=True)
-    with destination.open("wb") as out:
-        while chunk:=await file.read(1024*1024):
-            total+=len(chunk)
-            if total>max_bytes:
-                destination.unlink(missing_ok=True);raise HTTPException(413,"Upload exceeds configured size limit")
-            out.write(chunk)
-    if total==0:
-        destination.unlink(missing_ok=True);raise HTTPException(400,"Uploaded file is empty")
-    try:validate_upload(destination,suffix,allowed)
-    except ValueError as exc:
-        destination.unlink(missing_ok=True);raise HTTPException(415,str(exc)) from exc
-    if os.getenv("CDCI_CLAMAV_MODE","disabled").lower()=="required":
-        import shutil,subprocess
-        binary=shutil.which(os.getenv("CDCI_CLAMAV_BINARY","clamscan"))
-        if not binary:
-            destination.unlink(missing_ok=True);raise HTTPException(503,"Required malware scanner is unavailable.")
-        try:scan=subprocess.run([binary,"--no-summary",str(destination)],capture_output=True,text=True,timeout=120)
-        except Exception as exc:
-            destination.unlink(missing_ok=True);raise HTTPException(503,"Malware scan could not run.") from exc
-        if scan.returncode!=0:
-            destination.unlink(missing_ok=True);raise HTTPException(415,"Upload rejected by malware scan.")
-    return total
-
+ suffix=Path(file.filename or "").suffix.lower()
+ if suffix not in allowed:raise HTTPException(415,f"Unsupported file type: {suffix or 'none'}")
+ total=0;destination.parent.mkdir(parents=True,exist_ok=True)
+ with destination.open("wb") as out:
+  while chunk:=await file.read(1024*1024):
+   total+=len(chunk)
+   if total>max_bytes:destination.unlink(missing_ok=True);raise HTTPException(413,"Upload exceeds configured size limit")
+   out.write(chunk)
+ if total==0:destination.unlink(missing_ok=True);raise HTTPException(400,"Uploaded file is empty")
+ try:validate_upload(destination,suffix,allowed)
+ except ValueError as exc:destination.unlink(missing_ok=True);raise HTTPException(415,str(exc)) from exc
+ if os.getenv("CDCI_CLAMAV_MODE","disabled").lower()=="required":
+  import shutil,subprocess
+  binary=shutil.which(os.getenv("CDCI_CLAMAV_BINARY","clamscan"))
+  if not binary:destination.unlink(missing_ok=True);raise HTTPException(503,"Required malware scanner is unavailable.")
+  try:scan=subprocess.run([binary,"--no-summary",str(destination)],capture_output=True,text=True,timeout=120)
+  except Exception as exc:destination.unlink(missing_ok=True);raise HTTPException(503,"Malware scan could not run.") from exc
+  if scan.returncode!=0:destination.unlink(missing_ok=True);raise HTTPException(415,"Upload rejected by malware scan.")
+ return total
 def _resolve_job(job_id:str,principal:str):
-    job=STORE.get(job_id)
-    if job is None or job.get("owner_id")!=principal:
-        raise HTTPException(404,"Job not found")
-    return job
-
+ job=STORE.get(job_id)
+ if job is None or job.get("owner_id")!=principal:raise HTTPException(404,"Job not found")
+ return job
 @app.get("/api/health")
 def health():return {"status":"ok","service":"cdci-api","queue":"sqlite"}
-
 @app.get("/api/metrics",dependencies=[Depends(require_api_key)])
 def metrics():return Response(render_metrics(STORE.list(500),STORE.queue_stats()),media_type="text/plain; version=0.0.4")
-
 @app.post("/api/jobs",status_code=202)
 async def create_job(drawing:UploadFile=File(...),register:Optional[UploadFile]=File(None),sow:Optional[UploadFile]=File(None),
- workers:int=Form(1),idempotency_key:Optional[str]=Header(default=None,alias="Idempotency-Key"),
- principal:str=Depends(require_api_key)):
-    if not (os.getenv("GEMINI_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")):
-        raise HTTPException(400,"Set GEMINI_KEY on the worker environment.")
-    if not drawing.filename:raise HTTPException(400,"A drawing file is required.")
-    if idempotency_key and len(idempotency_key)>200:raise HTTPException(400,"Idempotency-Key is too long.")
-    job_id=uuid.uuid4().hex;workspace=(RUNTIME/"jobs"/job_id).resolve();upload_dir=workspace/"uploads"
-    upload_dir.mkdir(parents=True,exist_ok=False);drawing_path=upload_dir/("drawing__"+_safe_name(drawing.filename))
-    try:
-        await _save_upload(drawing,drawing_path,ALLOWED_DRAWINGS,MAX_UPLOAD)
-        register_default=ROOT/"ANNEXURE-4_4224-MGDV-6-50-2004-001-C.xlsx"
-        sow_default=ROOT/"ANNEXURE-2_CDC-SYMBOLS_USED_AND_NOT_USED.xlsx"
-        if register is not None:
-            register_path=upload_dir/("register__"+_safe_name(register.filename or "register.xlsx"))
-            await _save_upload(register,register_path,{".xlsx",".xlsm"},MAX_UPLOAD)
-        else:register_path=register_default
-        if sow is not None:
-            sow_path=upload_dir/("sow__"+_safe_name(sow.filename or "scope.xlsx"))
-            await _save_upload(sow,sow_path,{".xlsx",".xlsm"},MAX_UPLOAD)
-        else:sow_path=sow_default
-        if not register_path.is_file():raise HTTPException(400,"Upload Annexure-4 register; repository default is missing.")
-        if not sow_path.is_file():raise HTTPException(400,"Upload SOW workbook; repository default is missing.")
-        state={"job_id":job_id,"workspace":str(workspace),"drawing_path":str(drawing_path),
-          "register_path":str(register_path),"sow_path":str(sow_path),"workers":max(1,min(workers,8)),"pair_evals":[]}
-        (workspace/"worker_payload.json").write_text(json.dumps(state),encoding="utf-8")
-        job,created=STORE.create(job_id,workspace,drawing_path.name,idempotency_key,owner_id=principal)
-        if not created:
-            import shutil;shutil.rmtree(workspace,ignore_errors=True)
-            return {"job_id":job["job_id"],"status":job["status"],"status_url":f"/api/jobs/{job['job_id']}"}
-        return {"job_id":job_id,"status":"queued","status_url":f"/api/jobs/{job_id}"}
-    except Exception:
-        import shutil;shutil.rmtree(workspace,ignore_errors=True);raise
-
+ workers:int=Form(1),idempotency_key:Optional[str]=Header(default=None,alias="Idempotency-Key"),principal:str=Depends(require_api_key)):
+ if not (os.getenv("GEMINI_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")):raise HTTPException(400,"Set GEMINI_KEY on the worker environment.")
+ if not drawing.filename:raise HTTPException(400,"A drawing file is required.")
+ if idempotency_key and len(idempotency_key)>200:raise HTTPException(400,"Idempotency-Key is too long.")
+ job_id=uuid.uuid4().hex;workspace=(RUNTIME/"jobs"/job_id).resolve();upload_dir=workspace/"uploads"
+ upload_dir.mkdir(parents=True,exist_ok=False);drawing_path=upload_dir/("drawing__"+_safe_name(drawing.filename))
+ try:
+  await _save_upload(drawing,drawing_path,ALLOWED_DRAWINGS,MAX_UPLOAD)
+  register_default=ROOT/"ANNEXURE-4_4224-MGDV-6-50-2004-001-C.xlsx";sow_default=ROOT/"ANNEXURE-2_CDC-SYMBOLS_USED_AND_NOT_USED.xlsx"
+  if register is not None:
+   register_path=upload_dir/("register__"+_safe_name(register.filename or "register.xlsx"));await _save_upload(register,register_path,{".xlsx",".xlsm"},MAX_UPLOAD)
+  else:register_path=register_default
+  if sow is not None:
+   sow_path=upload_dir/("sow__"+_safe_name(sow.filename or "scope.xlsx"));await _save_upload(sow,sow_path,{".xlsx",".xlsm"},MAX_UPLOAD)
+  else:sow_path=sow_default
+  if not register_path.is_file():raise HTTPException(400,"Upload Annexure-4 register; repository default is missing.")
+  if not sow_path.is_file():raise HTTPException(400,"Upload SOW workbook; repository default is missing.")
+  state={"job_id":job_id,"workspace":str(workspace),"drawing_path":str(drawing_path),"register_path":str(register_path),
+    "sow_path":str(sow_path),"workers":max(1,min(workers,8)),"pair_evals":[]}
+  (workspace/"worker_payload.json").write_text(json.dumps(state),encoding="utf-8")
+  job,created=STORE.create(job_id,workspace,drawing_path.name,idempotency_key,owner_id=principal)
+  if not created:
+   import shutil;shutil.rmtree(workspace,ignore_errors=True)
+   if job.get("owner_id")!=principal:raise HTTPException(404,"Job not found")
+   return {"job_id":job["job_id"],"status":job["status"],"status_url":f"/api/jobs/{job['job_id']}"}
+  return {"job_id":job_id,"status":"queued","status_url":f"/api/jobs/{job_id}"}
+ except Exception:
+  import shutil;shutil.rmtree(workspace,ignore_errors=True);raise
 @app.get("/api/jobs")
 def list_jobs(principal:str=Depends(require_api_key)):return {"jobs":STORE.list(100,owner_id=principal)}
-
 @app.get("/api/jobs/{job_id}")
 def get_job(job_id:str,principal:str=Depends(require_api_key)):return _resolve_job(job_id,principal)
-
 @app.get("/api/jobs/{job_id}/events")
-async def stream_events(job_id:str,request:Request,last_event_id:Optional[str]=Header(default=None,alias="Last-Event-ID"),
- principal:str=Depends(require_api_key)):
-    _resolve_job(job_id,principal)
-    try:cursor=max(0,int(last_event_id or "0"))
-    except ValueError:cursor=0
-    async def generate():
-        nonlocal cursor
-        while not await request.is_disconnected():
-            rows=STORE.events_after(job_id,cursor)
-            for item in rows:
-                event_id=item.pop("event_id");cursor=event_id
-                yield f"id: {event_id}\nevent: {item.get('event','message')}\ndata: {json.dumps(item,default=str)}\n\n"
-            current=STORE.get(job_id)
-            if current and current["status"] in {"completed","failed","cancelled"} and not rows:
-                yield "event: stream.end\ndata: {}\n\n";break
-            await asyncio.sleep(0.75)
-    return StreamingResponse(generate(),media_type="text/event-stream",headers={"Cache-Control":"no-cache","X-Accel-Buffering":"no"})
-
+async def stream_events(job_id:str,request:Request,last_event_id:Optional[str]=Header(default=None,alias="Last-Event-ID"),principal:str=Depends(require_api_key)):
+ _resolve_job(job_id,principal)
+ try:cursor=max(0,int(last_event_id or "0"))
+ except ValueError:cursor=0
+ async def generate():
+  nonlocal cursor
+  while not await request.is_disconnected():
+   rows=STORE.events_after(job_id,cursor)
+   for item in rows:
+    event_id=item.pop("event_id");cursor=event_id
+    yield f"id: {event_id}\nevent: {item.get('event','message')}\ndata: {json.dumps(item,default=str)}\n\n"
+   current=STORE.get(job_id)
+   if current and current["status"] in {"completed","failed","cancelled"} and not rows:
+    yield "event: stream.end\ndata: {}\n\n";break
+   await asyncio.sleep(0.75)
+ return StreamingResponse(generate(),media_type="text/event-stream",headers={"Cache-Control":"no-cache","X-Accel-Buffering":"no"})
 @app.get("/api/jobs/{job_id}/files/{filename}")
 def download_artifact(job_id:str,filename:str,principal:str=Depends(require_api_key)):
-    if filename not in ARTIFACT_ALLOWLIST:raise HTTPException(404,"Artifact not found")
-    job=_resolve_job(job_id,principal)
-    if job["status"]!="completed":raise HTTPException(409,"Artifacts are not ready")
-    workspace=Path(job["workspace"]).resolve();target=(workspace/filename).resolve()
-    if target.parent!=workspace or not target.is_file():raise HTTPException(404,"Artifact not found")
-    return FileResponse(target,filename=target.name)
-
+ if filename not in ARTIFACT_ALLOWLIST:raise HTTPException(404,"Artifact not found")
+ job=_resolve_job(job_id,principal)
+ if job["status"]!="completed":raise HTTPException(409,"Artifacts are not ready")
+ workspace=Path(job["workspace"]).resolve();target=(workspace/filename).resolve()
+ if target.parent!=workspace or not target.is_file():raise HTTPException(404,"Artifact not found")
+ return FileResponse(target,filename=target.name)
 @app.post("/api/jobs/{job_id}/review")
 def review(job_id:str,body:ReviewDecision,principal:str=Depends(require_api_key)):
-    _resolve_job(job_id,principal)
-    try:
-        result=STORE.decide_review(job_id,body.decision_id,body.decision,body.reviewer or principal,body.note)
-        return {"status":"recorded","item":result}
-    except KeyError:raise HTTPException(404,"Job or review item not found")
-    except FileNotFoundError as exc:raise HTTPException(409,str(exc))
-    except ValueError as exc:raise HTTPException(422,str(exc))
+ _resolve_job(job_id,principal)
+ try:
+  result=STORE.decide_review(job_id,body.decision_id,body.decision,body.reviewer or principal,body.note)
+  return {"status":"recorded","item":result}
+ except KeyError:raise HTTPException(404,"Job or review item not found")
+ except FileNotFoundError as exc:raise HTTPException(409,str(exc))
+ except ValueError as exc:raise HTTPException(422,str(exc))
