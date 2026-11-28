@@ -118,12 +118,11 @@ class JobStore:
             return db.execute("""SELECT 1 FROM jobs WHERE job_id=? AND status='running'
               AND lease_owner=? AND lease_token=? AND lease_until>?""",
               (job_id,worker_id,lease_token,utcnow())).fetchone() is not None
-    def finish(self,job_id:str,worker_id:str,status:str,*args,lease_token:int|None=None,**fields):
-        # Accept legacy positional call finish(id, owner, status, **fields), token explicitly by keyword.
+    def finish(self,job_id:str,worker_id:str,status:str,lease_token:int|None=None,**fields):
         with self._connect() as db:
-            row=db.execute("""SELECT payload,lease_token FROM jobs WHERE job_id=?
+            row=db.execute("""SELECT payload,lease_token,lease_until FROM jobs WHERE job_id=?
               AND status='running' AND lease_owner=?""",(job_id,worker_id)).fetchone()
-            if row is None or (lease_token is not None and int(row["lease_token"])!=lease_token):
+            if row is None or (lease_token is not None and int(row["lease_token"])!=lease_token) or not row["lease_until"] or row["lease_until"]<=utcnow():
                 raise LeaseLost(f"Worker {worker_id} no longer owns job {job_id}")
             token=int(row["lease_token"])
             payload=json.loads(row["payload"]); payload.update(fields)
