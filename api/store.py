@@ -125,8 +125,10 @@ class JobStore:
         with self._connect() as db:
             row=db.execute("""SELECT payload,lease_token,lease_until FROM jobs WHERE job_id=?
               AND status='running' AND lease_owner=?""",(job_id,worker_id)).fetchone()
-            if row is None or (lease_token is not None and int(row["lease_token"])!=lease_token) or not row["lease_until"] or row["lease_until"]<=utcnow():
+            if row is None or not row["lease_until"] or row["lease_until"]<=utcnow():
                 raise LeaseLost(f"Worker {worker_id} no longer owns job {job_id}")
+            if lease_token is not None and int(row["lease_token"])!=lease_token:
+                raise LeaseLost(f"Worker {worker_id} supplied a stale lease token for job {job_id}")
             token=int(row["lease_token"])
             payload=json.loads(row["payload"]); payload.update(fields)
             cur=db.execute("""UPDATE jobs SET status=?,payload=?,lease_owner=NULL,lease_until=NULL,updated_at=?
