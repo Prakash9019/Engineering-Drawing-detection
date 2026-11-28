@@ -71,7 +71,8 @@ class JobStore:
         record={"event":event,"timestamp":utcnow(),**fields}
         with self._connect() as db:
             exists=db.execute("""SELECT 1 FROM jobs WHERE job_id=? AND status='running'
-              AND lease_owner=? AND lease_token=?""",(job_id,worker_id,lease_token)).fetchone()
+              AND lease_owner=? AND lease_token=? AND lease_until>?""",
+              (job_id,worker_id,lease_token,utcnow())).fetchone()
             if not exists:return False
             db.execute("INSERT INTO job_events(job_id,created_at,payload) VALUES(?,?,?)",
                 (job_id,record["timestamp"],json.dumps(record,default=str)))
