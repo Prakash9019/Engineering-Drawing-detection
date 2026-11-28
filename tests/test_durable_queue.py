@@ -59,3 +59,14 @@ def test_human_review_records_actual_queue_id(tmp_path):
     result=store.decide_review("job-3","CANON-42","approve","qa-user","checked")
     assert result["human_decision"]=="approve"
     assert json.loads((ws/"human_review_queue.json").read_text())["items"][0]["human_reviewer"]=="qa-user"
+
+def test_expired_owner_cannot_emit_fenced_event_or_finish(tmp_path):
+    store=JobStore(tmp_path/"jobs.sqlite3"); ws=tmp_path/"job"; ws.mkdir()
+    store.create("expiry",ws,"p.pdf")
+    item=store.claim_next("worker",1)
+    with store._connect() as db:
+        expired=(datetime.now(timezone.utc)-timedelta(seconds=3)).isoformat()
+        db.execute("UPDATE jobs SET lease_until=? WHERE job_id='expiry'",(expired,))
+    assert not store.event_if_owned("expiry","worker",item["lease_token"],"job.completed")
+    with pytest.raises(LeaseLost):
+        store.finish("expiry","worker","completed",lease_token=item["lease_token"])
