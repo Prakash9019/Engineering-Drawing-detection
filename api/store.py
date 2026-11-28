@@ -118,7 +118,10 @@ class JobStore:
             return db.execute("""SELECT 1 FROM jobs WHERE job_id=? AND status='running'
               AND lease_owner=? AND lease_token=? AND lease_until>?""",
               (job_id,worker_id,lease_token,utcnow())).fetchone() is not None
-    def finish(self,job_id:str,worker_id:str,status:str,lease_token:int|None=None,**fields):
+    def finish(self,job_id:str,worker_id:str,status:str,*args,lease_token:int|None=None,**fields):
+        # Token is keyword-only for compatibility with the original finish(id, owner, status, **fields).
+        if args:
+            raise TypeError("Pass lease_token as a keyword argument.")
         with self._connect() as db:
             row=db.execute("""SELECT payload,lease_token,lease_until FROM jobs WHERE job_id=?
               AND status='running' AND lease_owner=?""",(job_id,worker_id)).fetchone()
