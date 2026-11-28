@@ -127,8 +127,8 @@ class JobStore:
             token=int(row["lease_token"])
             payload=json.loads(row["payload"]); payload.update(fields)
             cur=db.execute("""UPDATE jobs SET status=?,payload=?,lease_owner=NULL,lease_until=NULL,updated_at=?
-              WHERE job_id=? AND lease_owner=? AND lease_token=?""",
-              (status,json.dumps(payload,default=str),utcnow(),job_id,worker_id,token))
+              WHERE job_id=? AND lease_owner=? AND lease_token=? AND lease_until>?""",
+              (status,json.dumps(payload,default=str),utcnow(),job_id,worker_id,token,utcnow()))
             if cur.rowcount!=1:raise LeaseLost(f"Lease fence rejected job {job_id}")
     def queue_stats(self):
         now=datetime.now(timezone.utc).timestamp()
