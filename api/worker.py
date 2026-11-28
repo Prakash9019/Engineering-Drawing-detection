@@ -56,7 +56,10 @@ def run_once(store:JobStore,graph:Any)->bool:
    store.event(job_id,"job.retry_queued" if retrying else "job.failed",attempt=item["attempts"],
     error_type=type(exc).__name__,error=str(exc),lease_token=token)
   except LeaseLost:LOG.warning("Lease lost while handling failure for %s",job_id)
- finally:guard.close()
+ finally:
+  guard.close()
+  os.environ.pop("CDCI_WORKER_ID",None)
+  os.environ.pop("CDCI_LEASE_TOKEN",None)
  return True
 def main():
  logging.basicConfig(level=os.getenv("LOG_LEVEL","INFO"))
