@@ -64,12 +64,11 @@ export default function Home(){
    // For protected deployments we use the status endpoint fallback below.
    if(API_KEY){const timer=window.setInterval(load,2500);return ()=>window.clearInterval(timer);}
    source=new EventSource(url.toString());
-   source.onmessage=(event)=>{
-    try{const item=JSON.parse(event.data) as EventItem;setJob(current=>current?{...current,events:[...(current.events||[]),item]}:current);}catch{/* ignore malformed telemetry */}
-   };
-   source.addEventListener("eval.completed",(event)=>{try{const item=JSON.parse((event as MessageEvent).data) as EventItem;setJob(current=>current?{...current,events:[...(current.events||[]),item]}:current);}catch{/* ignore */}});
-   source.addEventListener("logical_step.started",(event)=>{try{const item=JSON.parse((event as MessageEvent).data) as EventItem;setJob(current=>current?{...current,events:[...(current.events||[]),item]}:current);}catch{/* ignore */}});
-   source.addEventListener("logical_step.completed",(event)=>{try{const item=JSON.parse((event as MessageEvent).data) as EventItem;setJob(current=>current?{...current,events:[...(current.events||[]),item]}:current);}catch{/* ignore */}});
+   const append=(event:MessageEvent)=>{try{const item=JSON.parse(event.data) as EventItem;setJob(current=>current?{...current,events:[...(current.events||[]),item]}:current);}catch{/* ignore malformed telemetry */}};
+   const terminal=()=>{source?.close();void load();};
+   source.onmessage=append;
+   ["eval.completed","logical_step.started","logical_step.completed","job.started","job.completed","job.failed","job.retry_queued","scope.routed","stage.started","stage.finished","human_review.decision"].forEach(name=>source?.addEventListener(name,append as EventListener));
+   source.addEventListener("stream.end",terminal);
    source.onerror=()=>{source?.close();void load();};
    return ()=>source?.close();
   };
