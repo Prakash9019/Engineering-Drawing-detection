@@ -71,11 +71,13 @@ def test_job_owner_cannot_read_another_principals_job(monkeypatch,tmp_path):
     setup_api(tmp_path,monkeypatch)
     ws=tmp_path/"owned";ws.mkdir()
     app_module.STORE.create("owned",ws,"drawing.png",owner_id="tenant-a")
-    from fastapi import Header,HTTPException
+    from api import app as unused
+    from api.security import require_api_key
+    from fastapi import Header
     def principal(x_api_key:str|None=Header(default=None)):
         if x_api_key=="tenant-b":return "tenant-b"
         return "tenant-a"
-    app_module.app.dependency_overrides[app_module.require_api_key]=principal
+    app_module.app.dependency_overrides[require_api_key]=principal
     try:
         response=TestClient(app_module.app).get("/api/jobs/owned",headers={"X-API-Key":"tenant-b"})
         assert response.status_code==404
