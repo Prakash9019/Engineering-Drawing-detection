@@ -7,7 +7,7 @@ def validate_upload(path:Path,suffix:str,allowed:set[str])->None:
  if suffix not in allowed:raise ValueError("Unsupported file extension.")
  with path.open("rb") as f:head=f.read(16)
  if suffix==".pdf":
-  if not head.startswith(b"%PDF-") or path.stat().st_size<16:raise ValueError("File content is not a valid PDF.")
+  if not head.startswith(b"%PDF-") or path.stat().st_size<10:raise ValueError("File content is not a valid PDF.")
   return
  if suffix in {".png",".jpg",".jpeg",".tif",".tiff"}:
   sigs={".png":(b"\x89PNG\r\n\x1a\n",),".jpg":(b"\xff\xd8\xff",),".jpeg":(b"\xff\xd8\xff",),

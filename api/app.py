@@ -30,7 +30,9 @@ async def _save_upload(file:UploadFile,destination:Path,allowed:set[str],max_byt
  with destination.open("wb") as out:
   while chunk:=await file.read(1024*1024):
    total+=len(chunk)
-   if total>max_bytes:destination.unlink(missing_ok=True);raise HTTPException(413,"Upload exceeds configured size limit")
+   if total>max_bytes:
+    out.close()
+    destination.unlink(missing_ok=True);raise HTTPException(413,"Upload exceeds configured size limit")
    out.write(chunk)
  if total==0:destination.unlink(missing_ok=True);raise HTTPException(400,"Uploaded file is empty")
  try:validate_upload(destination,suffix,allowed)

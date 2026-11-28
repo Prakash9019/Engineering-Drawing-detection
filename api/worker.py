@@ -46,7 +46,8 @@ def run_once(store:JobStore,graph:Any)->bool:
   artifacts=sorted(p.name for p in workspace.iterdir() if p.is_file() and p.name!="worker_payload.json")
   store.finish(job_id,WORKER_ID,"completed",lease_token=token,message="Workflow completed",
    pair_evals=result.get("pair_evals",[]),artifacts=artifacts,extraction_scope=result.get("extraction_scope"))
-  if not store.event_if_owned(job_id,WORKER_ID,token,"job.completed",worker_id=WORKER_ID,artifact_count=len(artifacts),lease_token=token):\n   LOG.warning("Completion event rejected by stale lease fence for %s",job_id)
+  if not store.event_if_owned(job_id,WORKER_ID,token,"job.completed",worker_id=WORKER_ID,artifact_count=len(artifacts),lease_token=token):
+   LOG.warning("Completion event rejected by stale lease fence for %s",job_id)
  except LeaseLost:LOG.warning("Stale worker abandoning job %s",job_id)
  except Exception as exc:
   LOG.exception("Job %s failed",job_id)
