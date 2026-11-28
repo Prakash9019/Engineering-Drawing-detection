@@ -49,3 +49,7 @@ No vector RAG is used for the current bounded Excel/JSON inputs. Deterministic l
 The SQLite queue is deliberately single-host/single-worker. Production multi-host requires PostgreSQL/Redis or SQS, PostgreSQL LangGraph checkpoints, object storage, OIDC and tenant authorization, signed artifact URLs, secret manager, distributed model rate limiting, OTEL traces/metrics, malware scanning, backups, retention and dead-letter processing.
 
 Run tests with python -m pytest -q and build/typecheck the web app with npm run typecheck and npm run build in web/.
+
+
+## Production readiness work
+See [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) for hardened runtime boundaries, deployment prerequisites and acceptance gates. See [PRODUCTION_READINESS_PLAN.md](PRODUCTION_READINESS_PLAN.md) for the staged checklist.
