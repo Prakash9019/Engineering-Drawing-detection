@@ -16,8 +16,7 @@ const STAGES=[
  ["12","Confidence routing","Auto-accept, human review and deliverables"],
 ] as const;
 type EventItem={event:string;step?:string;eval_id?:string;status?:string;timestamp?:string;event_id?:number;decision_id?:string;decision?:string};
-type ReviewItem={queue_id:string;candidate_id?:string;tag?:string;priority?:number;reason?:string;confidence?:number;human_decision?:string;human_note?:string};
-type Job={job_id:string;status:string;input_name:string;payload?:{message?:string;artifacts?:string[];pair_evals?:Array<{eval_id:string;status:string;model_calls:number}>;extraction_scope?:string};events?:EventItem[]};
+type Job={job_id:string;status:string;input_name:string;payload?:{message?:string;artifacts?:string[];pair_evals?:Array<{eval_id:string;status:string;model_calls:number}>;extraction_scope?:string;workflow_phase?:string};events?:EventItem[]};
 const STEP_EVENTS:string[][]=[
  ["1_format_detection"],["2_title_revision"],["3_revision_clouds"],["4_notes_context"],
  ["5_scope_memory"],["6_table_extraction"],["7_full_sheet_candidates","7b_cloud_scope_candidates"],
@@ -26,6 +25,7 @@ const STEP_EVENTS:string[][]=[
  ["12_confidence_routing","12b_reporting","12c_comparison","12d_visualization"]
 ];
 function stageStatus(i:number,events:EventItem[],status:string){
+ if(i===2&&status==="awaiting_cloud_review")return "review";
  const related=events.filter(e=>STEP_EVENTS[i].includes(e.step||""));
  if(related.some(e=>e.event==="logical_step.completed"))return "done";
  if(related.some(e=>e.event==="logical_step.started"))return status==="failed"?"failed":"running";
@@ -39,8 +39,6 @@ export default function Home(){
  const [drawing,setDrawing]=useState<File|null>(null),[register,setRegister]=useState<File|null>(null),[sow,setSow]=useState<File|null>(null);
  const [workers,setWorkers]=useState("1"),[job,setJob]=useState<Job|null>(null);
  const [submitting,setSubmitting]=useState(false),[error,setError]=useState(""),[dragging,setDragging]=useState(false);
- const [reviewId,setReviewId]=useState(""),[reviewNote,setReviewNote]=useState(""),[reviewDecision,setReviewDecision]=useState("approve");
- const [reviewMessage,setReviewMessage]=useState("");
  const events=job?.events||[];
  const evaluations=useMemo(()=>{
   const seen=new Map<string,{eval_id:string;status:string;model_calls:number}>();
@@ -68,7 +66,8 @@ export default function Home(){
    return ()=>source?.close();
   };
   const cleanup=connect();
-  return()=>{active=false;source?.close();if(typeof cleanup==="function")cleanup();};
+  const poll=job.status==="awaiting_cloud_review"?window.setInterval(load,2000):undefined;
+  return()=>{active=false;source?.close();if(poll)window.clearInterval(poll);if(typeof cleanup==="function")cleanup();};
  },[job?.job_id,job?.status]);
  async function submit(e:FormEvent){
   e.preventDefault();if(!drawing){setError("Choose a drawing file first.");return;}
@@ -84,21 +83,12 @@ export default function Home(){
   finally{setSubmitting(false);}
  }
  function picker(setter:(file:File|null)=>void){return(e:ChangeEvent<HTMLInputElement>)=>setter(e.target.files?.[0]||null);}
- async function submitReview(e:FormEvent){
-  e.preventDefault();if(!job||!reviewId.trim())return;
-  setReviewMessage("");
-  try{
-   const r=await apiFetch("/api/jobs/"+job.job_id+"/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision_id:reviewId,decision:reviewDecision,reviewer:"recruiter-demo",note:reviewNote})});
-   const data=await r.json();if(!r.ok)throw new Error(data.detail||"Review action failed.");
-   setReviewMessage("Decision recorded for "+reviewId);setReviewId("");setReviewNote("");
-   const refreshed=await apiFetch("/api/jobs/"+job.job_id);if(refreshed.ok)setJob(await refreshed.json());
-  }catch(ex){setReviewMessage(ex instanceof Error?ex.message:"Review request failed.");}
- }
  const done=STAGES.filter((_,i)=>stageStatus(i,events,job?.status||"queued")==="done").length;
  const progress=Math.round(done/STAGES.length*100);
  const evalNames=["Format + title","Clouds + notes","SOW + tables","Extraction + geometry","Hierarchy + validation","Normalization + routing"];
  const evalIds=["eval_01_format_title","eval_02_cloud_notes","eval_03_scope_tables","eval_04_extraction_geometry","eval_05_hierarchy_validation","eval_06_normalization_routing"];
- const downloads=["final_tags.xlsx","final_hierarchy.xlsx","hierarchy_viewer.html","hierarchy_graph.html","eval_coverage_report.json","final_tags_vs_annexure4.xlsx","human_review_queue.json"];
+ const downloads=["final_tags.xlsx","final_hierarchy.xlsx","hierarchy_viewer.html","hierarchy_graph.html","eval_coverage_report.json","final_tags_vs_annexure4.xlsx","human_review_queue.json","overlay_approved.jpg","stages/dup_filtered_overview.jpg"];
+ const artifactUrl=(file:string)=>API+"/api/jobs/"+job?.job_id+"/files/"+file.split("/").map(encodeURIComponent).join("/");
  return <main className="shell">
   <header className="topbar"><a className="brand" href="#"><span className="brand-mark">CD</span><span>CDCI <small>DRAWING INTELLIGENCE</small></span></a><div className="top-status"><span className="status-dot"/> LOCAL WORKER QUEUE</div></header>
   <section className="hero"><div className="eyebrow">ENGINEERING DOCUMENT AUTOMATION <span>•</span> LANGGRAPH WORKFLOW</div><h1>From complex P&amp;ID drawings<br/><em>to structured engineering data.</em></h1><p>Submit a drawing to the durable queue, watch the 12-stage DAG, inspect paired quality gates and review the final deliverables.</p></section>
@@ -115,7 +105,7 @@ export default function Home(){
      {error&&<div className="error-box">{error}</div>}<p className="fineprint">Gemini credentials remain on the worker. API key is sent as a request header and is not stored in the job payload.</p>
     </form></aside>
    <section className="panel pipeline-panel"><div className="panel-heading"><div><span className="kicker">02 / ORCHESTRATION</span><h2>12-stage processing pipeline</h2></div><span className="tag">6 PAIRED EVALS</span></div>
-    <div className="pipeline-summary"><div><strong>{String(done).padStart(2,"0")}<small> / 12</small></strong><span>Stages complete</span></div><div className="progress-track"><span style={{width:progress+"%"}}/></div><span className="progress-value">{progress}%</span></div>
+    <div className="pipeline-summary"><div><strong>{String(done).padStart(2,"0")}<small> / 12</small></strong><span>{job?.status==="awaiting_cloud_review"?"Awaiting cloud review":"Stages complete"}</span></div><div className="progress-track"><span style={{width:progress+"%"}}/></div><span className="progress-value">{progress}%</span></div>
     <div className="stage-list">{STAGES.map((s,i)=>{const status=stageStatus(i,events,job?.status||"queued");return <div className={"stage "+status} key={s[0]}><div className="stage-number">{status==="done"?"✓":s[0]}</div><div className="stage-copy"><strong>{s[1]}</strong><span>{s[2]}</span></div><span className="stage-state">{status.toUpperCase()}</span></div>;})}</div>
    </section>
   </section>
@@ -128,8 +118,8 @@ export default function Home(){
      <div className="job-state"><span className={"state-pill "+job.status}>{job.status}</span><span>{job.payload?.extraction_scope||"Scope pending"}</span></div>
      <div className="job-id">RUN ID <code>{job.job_id}</code></div><div className="job-message">{job.payload?.message||"Waiting for worker."}</div>
      {job.status==="failed"&&<div className="error-box">{job.payload?.message}</div>}
-     {job.status==="completed"&&<div className="download-list">{downloads.map(file=><a key={file} href={API+"/api/jobs/"+job.job_id+"/files/"+encodeURIComponent(file)} onClick={async e=>{e.preventDefault();try{const r=await apiFetch("/api/jobs/"+job.job_id+"/files/"+encodeURIComponent(file));if(!r.ok)throw new Error("Download failed");const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=file;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(ex){setError(ex instanceof Error?ex.message:"Download failed");}}}>{file}<span>↓</span></a>)}</div>}
-     {job.status==="completed"&&<div className="review-block"><h3>Human review decision</h3><form onSubmit={submitReview}><input value={reviewId} onChange={e=>setReviewId(e.target.value)} placeholder="Queue ID / candidate ID" required/><select value={reviewDecision} onChange={e=>setReviewDecision(e.target.value)}><option value="approve">Approve</option><option value="reject">Reject</option><option value="edit">Mark for edit / revalidation</option></select><textarea value={reviewNote} onChange={e=>setReviewNote(e.target.value)} placeholder="Reviewer note (optional)"/><button className="secondary-button" type="submit">Record review decision</button></form>{reviewMessage&&<p className="fineprint">{reviewMessage}</p>}</div>}
+     {job.status==="awaiting_cloud_review"&&<div className="cloud-review-card"><h3>Step 2C · review revision clouds</h3><p>Inspect the detected revision clouds on the drawing. Edit, add, merge or remove them as needed, then select <strong>Done → Save &amp; Exit</strong>. The worker resumes automatically.</p><a className="secondary-button" target="_blank" rel="noreferrer" href={API+"/api/jobs/"+job.job_id+"/cloud-review"}>Open full-size cloud editor ↗</a><iframe title="Revision cloud editor" src={API+"/api/jobs/"+job.job_id+"/cloud-review"}/><small>Keep this page open while you work; it detects the approval and continues the pipeline.</small></div>}
+     {job.status==="completed"&&<><div className="result-visuals"><h3>Visual verification</h3><p>These are generated pipeline artifacts, not decorative previews: approved cloud scope and the final deduplicated tag overlay.</p><div className="visual-grid"><figure><img src={artifactUrl("overlay_approved.jpg")} alt="Approved revision-cloud overlay"/><figcaption>Approved revision-cloud scope</figcaption></figure><figure><img src={artifactUrl("stages/dup_filtered_overview.jpg")} alt="Final detected engineering tags"/><figcaption>Final detected tags</figcaption></figure></div></div><div className="download-list">{downloads.map(file=><a key={file} href={artifactUrl(file)} onClick={async e=>{e.preventDefault();try{const r=await apiFetch("/api/jobs/"+job.job_id+"/files/"+file.split("/").map(encodeURIComponent).join("/"));if(!r.ok)throw new Error("Download failed");const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=file.split("/").at(-1)||file;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(ex){setError(ex instanceof Error?ex.message:"Download failed");}}}>{file}<span>↓</span></a>)}</div><p className="fineprint">If confidence routing produced a tag-review queue, download <code>human_review_queue.json</code>; no empty final approval step blocks the run.</p></>}
     </>}
    </div>
   </section>
