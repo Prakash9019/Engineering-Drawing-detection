@@ -109,6 +109,22 @@ def test_completed_job_serves_nested_final_visual(monkeypatch,tmp_path):
     assert response.status_code==200
     assert response.content==b"final-visual"
 
+def test_stage_insights_expose_completed_stage_output(monkeypatch,tmp_path):
+    """The UI can explain a completed stage without another model call."""
+    setup_api(tmp_path,monkeypatch);client=TestClient(app_module.app)
+    workspace=tmp_path/"insight-job";workspace.mkdir()
+    (workspace/"drawing_context.json").write_text(__import__("json").dumps({
+        "document_type":"P&ID","width_px":9934,"height_px":7017,"resolution_dpi":300,
+        "gemini_classification":{"image_quality":"medium","confidence":0.9}
+    }))
+    app_module.STORE.create("insight-job",workspace,"drawing.png")
+    response=client.get("/api/jobs/insight-job/stage-insights")
+    assert response.status_code==200,response.text
+    stage=response.json()["stages"][0]
+    assert stage["stage"]=="1_format_detection"
+    assert "P&ID" in stage["summary"]
+    assert stage["details"]["Resolution"]=="9934 × 7017 px"
+
 def test_job_owner_cannot_read_another_principals_job(monkeypatch,tmp_path):
     setup_api(tmp_path,monkeypatch)
     ws=tmp_path/"owned";ws.mkdir()

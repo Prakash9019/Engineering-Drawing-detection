@@ -17,6 +17,7 @@ const STAGES=[
 ] as const;
 type EventItem={event:string;step?:string;eval_id?:string;status?:string;timestamp?:string;event_id?:number;decision_id?:string;decision?:string};
 type Job={job_id:string;status:string;input_name:string;payload?:{message?:string;artifacts?:string[];pair_evals?:Array<{eval_id:string;status:string;model_calls:number}>;extraction_scope?:string;workflow_phase?:string};events?:EventItem[]};
+type StageInsight={stage:string;artifact:string;summary:string;details:Record<string,string>;preview?:string};
 const STEP_EVENTS:string[][]=[
  ["1_format_detection"],["2_title_revision"],["3_revision_clouds"],["4_notes_context"],
  ["5_scope_memory"],["6_table_extraction"],["7_full_sheet_candidates","7b_cloud_scope_candidates"],
@@ -38,6 +39,7 @@ async function apiFetch(path:string,init:RequestInit={}){
 export default function Home(){
  const [drawing,setDrawing]=useState<File|null>(null),[register,setRegister]=useState<File|null>(null),[sow,setSow]=useState<File|null>(null);
  const [workers,setWorkers]=useState("1"),[job,setJob]=useState<Job|null>(null);
+ const [insights,setInsights]=useState<StageInsight[]>([]);
  const [submitting,setSubmitting]=useState(false),[error,setError]=useState(""),[dragging,setDragging]=useState(false);
  const events=job?.events||[];
  const evaluations=useMemo(()=>{
@@ -69,6 +71,13 @@ export default function Home(){
   const poll=job.status==="awaiting_cloud_review"?window.setInterval(load,2000):undefined;
   return()=>{active=false;source?.close();if(poll)window.clearInterval(poll);if(typeof cleanup==="function")cleanup();};
  },[job?.job_id,job?.status]);
+ useEffect(()=>{
+  if(!job?.job_id){setInsights([]);return;}
+  let active=true;
+  const load=async()=>{try{const r=await apiFetch("/api/jobs/"+job.job_id+"/stage-insights");if(r.ok&&active){const data=await r.json();setInsights(data.stages||[]);}}catch{/* retain the last useful stage output */}};
+  void load();const poll=window.setInterval(load,2000);
+  return()=>{active=false;window.clearInterval(poll);};
+ },[job?.job_id,job?.status]);
  async function submit(e:FormEvent){
   e.preventDefault();if(!drawing){setError("Choose a drawing file first.");return;}
   setSubmitting(true);setError("");setJob(null);
@@ -89,6 +98,7 @@ export default function Home(){
  const evalIds=["eval_01_format_title","eval_02_cloud_notes","eval_03_scope_tables","eval_04_extraction_geometry","eval_05_hierarchy_validation","eval_06_normalization_routing"];
  const downloads=["final_tags.xlsx","final_hierarchy.xlsx","hierarchy_viewer.html","hierarchy_graph.html","eval_coverage_report.json","final_tags_vs_annexure4.xlsx","human_review_queue.json","overlay_approved.jpg","stages/dup_filtered_overview.jpg"];
  const artifactUrl=(file:string)=>API+"/api/jobs/"+job?.job_id+"/files/"+file.split("/").map(encodeURIComponent).join("/");
+ const previewUrl=(file:string)=>API+"/api/jobs/"+job?.job_id+"/preview/"+file.split("/").map(encodeURIComponent).join("/");
  return <main className="shell">
   <header className="topbar"><a className="brand" href="#"><span className="brand-mark">CD</span><span>CDCI <small>DRAWING INTELLIGENCE</small></span></a><div className="top-status"><span className="status-dot"/> LOCAL WORKER QUEUE</div></header>
   <section className="hero"><div className="eyebrow">ENGINEERING DOCUMENT AUTOMATION <span>•</span> LANGGRAPH WORKFLOW</div><h1>From complex P&amp;ID drawings<br/><em>to structured engineering data.</em></h1><p>Submit a drawing to the durable queue, watch the 12-stage DAG, inspect paired quality gates and review the final deliverables.</p></section>
@@ -109,11 +119,14 @@ export default function Home(){
     <div className="stage-list">{STAGES.map((s,i)=>{const status=stageStatus(i,events,job?.status||"queued");return <div className={"stage "+status} key={s[0]}><div className="stage-number">{status==="done"?"✓":s[0]}</div><div className="stage-copy"><strong>{s[1]}</strong><span>{s[2]}</span></div><span className="stage-state">{status.toUpperCase()}</span></div>;})}</div>
    </section>
   </section>
+  <section className="panel artifact-feed"><div className="panel-heading"><div><span className="kicker">03 / LIVE OUTPUTS</span><h2>What the pipeline has produced</h2></div><span className="tag">NO EXTRA MODEL CALLS</span></div>
+   {!job?<div className="empty-state">Stage summaries and visual evidence appear here as each artifact is written.</div>:insights.length===0?<div className="empty-state">Waiting for the first stage artifact. This panel updates while processing continues.</div>:<div className="insight-grid">{insights.map(insight=>{const index=STEP_EVENTS.findIndex(steps=>steps.includes(insight.stage));const status=index>=0?stageStatus(index,events,job.status):"done";return <article className="insight-card" key={insight.stage}><div className="insight-head"><span>STEP {index>=0?index+1:"•"}</span><small className={status}>{status==="review"?"REVIEW READY":status.toUpperCase()}</small></div><strong>{STAGES[index>=0?index:0][1]}</strong><p>{insight.summary}</p>{insight.preview&&<img src={previewUrl(insight.preview)} alt={insight.summary}/>}<dl>{Object.entries(insight.details).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl><code>{insight.artifact}</code></article>;})}</div>}
+  </section>
   <section className="lower-grid">
-   <div className="panel telemetry-panel"><div className="panel-heading"><div><span className="kicker">03 / QUALITY GATES</span><h2>Paired-step evaluations</h2></div><span className="tag">0 EXTRA LLM CALLS</span></div><p className="muted">Deterministic checks validate artefact contracts, candidate geometry, hierarchy and unique review identifiers.</p>
+   <div className="panel telemetry-panel"><div className="panel-heading"><div><span className="kicker">04 / QUALITY GATES</span><h2>Paired-step evaluations</h2></div><span className="tag">0 EXTRA LLM CALLS</span></div><p className="muted">Deterministic checks validate artefact contracts, candidate geometry, hierarchy and unique review identifiers.</p>
     <div className="eval-grid">{evalNames.map((name,i)=>{const r=evaluations.find(x=>x.eval_id===evalIds[i]);return <div className="eval-item" key={name}><span>EVAL 0{i+1}</span><strong>{name}</strong><small className={r?.status==="PASS"?"pass":""}>{r?.status||"PENDING"}</small></div>;})}</div>
    </div>
-   <div className="panel job-panel"><div className="panel-heading"><div><span className="kicker">04 / RUN STATUS</span><h2>Execution summary</h2></div></div>
+   <div className="panel job-panel"><div className="panel-heading"><div><span className="kicker">05 / RUN STATUS</span><h2>Execution summary</h2></div></div>
     {!job?<div className="empty-state">Your queued job and execution summary appear here.</div>:<>
      <div className="job-state"><span className={"state-pill "+job.status}>{job.status}</span><span>{job.payload?.extraction_scope||"Scope pending"}</span></div>
      <div className="job-id">RUN ID <code>{job.job_id}</code></div><div className="job-message">{job.payload?.message||"Waiting for worker."}</div>

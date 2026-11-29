@@ -12,6 +12,7 @@ from api.security import require_api_key
 from api.metrics import render_metrics
 from api.schemas import CloudReviewSubmission, ReviewDecision
 from api.cloud_review import editor_data, editor_html, save_approval
+from api.stage_insights import collect_stage_insights
 from api.upload_validation import validate_upload
 ROOT=Path(__file__).resolve().parents[1]
 load_dotenv(ROOT/".env",override=False)
@@ -23,6 +24,9 @@ ARTIFACT_ALLOWLIST={"final_tags.xlsx","final_hierarchy.xlsx","hierarchy_viewer.h
  "overlay_v2.jpg","overlay_approved.jpg","cloud_mask_approved.png","approved_clouds.json",
  "stages/5a_detection_overview.jpg","stages/sow_detected_overview.jpg","stages/sow_filtered_overview.jpg",
  "stages/dup_detected_overview.jpg","stages/dup_filtered_overview.jpg","stages/manifest.json"}
+PREVIEW_ALLOWLIST={"input_drawing_enhanced_binary.png","overlay_v2.jpg","overlay_approved.jpg",
+ "stages/5a_detection_overview.jpg","stages/sow_detected_overview.jpg","stages/sow_filtered_overview.jpg",
+ "stages/dup_detected_overview.jpg","stages/dup_filtered_overview.jpg"}
 app=FastAPI(title="CDCI Drawing Intelligence API",version="0.3.0")
 app.add_middleware(CORSMiddleware,allow_origins=[x.strip() for x in os.getenv("CDCI_CORS_ORIGINS","http://localhost:3000").split(",") if x.strip()],
  allow_credentials=True,allow_methods=["GET","POST"],allow_headers=["Content-Type","X-API-Key","Idempotency-Key","Last-Event-ID"])
@@ -162,6 +166,10 @@ async def create_batch_jobs(
 def list_jobs(principal:str=Depends(require_api_key)):return {"jobs":STORE.list(100,owner_id=principal)}
 @app.get("/api/jobs/{job_id}")
 def get_job(job_id:str,principal:str=Depends(require_api_key)):return _resolve_job(job_id,principal)
+@app.get("/api/jobs/{job_id}/stage-insights")
+def stage_insights(job_id:str,principal:str=Depends(require_api_key)):
+ job=_resolve_job(job_id,principal)
+ return {"stages":collect_stage_insights(Path(job["workspace"]).resolve())}
 @app.get("/api/jobs/{job_id}/events")
 async def stream_events(job_id:str,request:Request,last_event_id:Optional[str]=Header(default=None,alias="Last-Event-ID"),principal:str=Depends(require_api_key)):
  _resolve_job(job_id,principal)
@@ -186,6 +194,12 @@ def download_artifact(job_id:str,filename:str,principal:str=Depends(require_api_
  if job["status"]!="completed":raise HTTPException(409,"Artifacts are not ready")
  workspace=Path(job["workspace"]).resolve();target=(workspace/filename).resolve()
  if workspace not in target.parents or not target.is_file():raise HTTPException(404,"Artifact not found")
+ return FileResponse(target,filename=target.name)
+@app.get("/api/jobs/{job_id}/preview/{filename:path}")
+def preview_artifact(job_id:str,filename:str,principal:str=Depends(require_api_key)):
+ if filename not in PREVIEW_ALLOWLIST:raise HTTPException(404,"Preview not found")
+ job=_resolve_job(job_id,principal);workspace=Path(job["workspace"]).resolve();target=(workspace/filename).resolve()
+ if workspace not in target.parents or not target.is_file():raise HTTPException(404,"Preview not found")
  return FileResponse(target,filename=target.name)
 @app.get("/api/jobs/{job_id}/cloud-review")
 def cloud_review_editor(job_id:str,principal:str=Depends(require_api_key)):
