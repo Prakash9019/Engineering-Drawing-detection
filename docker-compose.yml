@@ -13,7 +13,8 @@ services:
     volumes:
       - cdci_runtime:/app/runtime
     depends_on:
-      - worker
+      worker:
+        condition: service_started
   worker:
     build: .
     command: ["python","-m","api.worker"]
@@ -25,6 +26,8 @@ services:
   web:
     build:
       context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:8000
     ports:
