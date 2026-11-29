@@ -37,11 +37,13 @@ def configure_telemetry(service_name:str="cdci-drawing-intelligence"):
   if endpoint:
    provider=TracerProvider(resource=Resource.create({"service.name":service_name}));provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)));trace.set_tracer_provider(provider)
   _tracer=trace.get_tracer(service_name)
+ except ImportError as exc:log.debug("OTel packages not installed: %s",exc)
  except Exception as exc:log.warning("OTel setup unavailable: %s",exc)
  if os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY"):
   try:
    from langfuse import get_client
    _langfuse=get_client()
+  except ImportError as exc:log.debug("Langfuse package not installed: %s",exc)
   except Exception as exc:log.warning("Langfuse setup unavailable: %s",exc)
  instrument_genai()
 @contextmanager
