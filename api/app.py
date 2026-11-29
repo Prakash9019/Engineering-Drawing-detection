@@ -108,6 +108,10 @@ async def create_batch_jobs(
     for drawing in drawings:
         if not drawing.filename:
             raise HTTPException(400, "Every batch item must have a filename.")
+        if register is not None and not register.filename:
+            raise HTTPException(400, "Register upload must have a filename.")
+        if sow is not None and not sow.filename:
+            raise HTTPException(400, "SOW upload must have a filename.")
         job_id = uuid.uuid4().hex
         workspace = (RUNTIME / "jobs" / job_id).resolve()
         upload_dir = workspace / "uploads"
@@ -136,8 +140,6 @@ async def create_batch_jobs(
             (workspace / "worker_payload.json").write_text(json.dumps(state), encoding="utf-8")
             job, created = STORE.create(job_id, workspace, drawing_path.name, owner_id=principal)
             if not created:
-                import shutil
-                shutil.rmtree(workspace, ignore_errors=True)
                 raise HTTPException(409, "Batch item unexpectedly deduplicated.")
             output.append({
                 "job_id": job_id, "status": "queued",
