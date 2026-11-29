@@ -30,6 +30,7 @@ import json
 import logging
 import os
 import sys
+import time
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -439,23 +440,16 @@ def _strip_fences(text: str) -> str:
     return text.strip()
 
 
-def _gemini_call(img_bgr: np.ndarray, api_key: str, retries: int = 2) -> List[dict]:
-    """
-    Send image to Gemini, return list of bbox dicts. Tries new SDK, then legacy.
-
-    Transient failures (network blips, 5xx, occasional empty responses) are
-    retried before giving up — otherwise a single hiccup silently drops the
-    whole pipeline back to the noisy OpenCV-only fallback.
-    """
+def _gemini_call(img_bgr: np.ndarray, api_key: str, retries: int = 1) -> List[dict]:
+    """Call the supported google-genai SDK with bounded provider retries."""
     ok, buf = cv2.imencode(".jpg", img_bgr, [cv2.IMWRITE_JPEG_QUALITY, 90])
     if not ok:
         return []
     img_bytes = buf.tobytes()
 
-    err_new = err_legacy = None
+    last_error: Any = None
 
     for attempt in range(retries + 1):
-        # try google-genai (new SDK)
         try:
             import google.genai as genai
             from google.genai import types as gtypes
@@ -476,35 +470,14 @@ def _gemini_call(img_bgr: np.ndarray, api_key: str, retries: int = 2) -> List[di
             parsed = json.loads(_strip_fences(resp.text))
             if parsed:
                 return parsed
-            err_new = "empty response"
+            last_error = "empty response"
         except Exception as e:
-            err_new = e
-            log.debug("New Gemini SDK attempt %d failed: %s", attempt + 1, e)
+            last_error = e
+        if attempt < retries:
+            log.warning("Gemini request failed (%s); retrying once", type(last_error).__name__)
+            time.sleep(2)
 
-        # fallback: google-generativeai (legacy)
-        try:
-            import google.generativeai as genai_legacy
-            import PIL.Image
-            import io
-            genai_legacy.configure(api_key=api_key)
-            model = genai_legacy.GenerativeModel(GEMINI_MODEL)
-            pil_img = PIL.Image.open(io.BytesIO(img_bytes))
-            resp = model.generate_content(
-                [pil_img, _GEMINI_PROMPT],
-                generation_config={"temperature": GEMINI_TEMPERATURE},
-            )
-            parsed = json.loads(_strip_fences(resp.text))
-            if parsed:
-                return parsed
-            err_legacy = "empty response"
-        except Exception as e:
-            err_legacy = e
-            log.debug("Legacy Gemini SDK attempt %d failed: %s", attempt + 1, e)
-
-        log.warning("Gemini attempt %d/%d returned nothing (new=%s legacy=%s) — retrying",
-                    attempt + 1, retries + 1, err_new, err_legacy)
-
-    log.error("Gemini failed after %d attempts: new=%s legacy=%s", retries + 1, err_new, err_legacy)
+    log.error("Gemini failed after %d attempt(s): %s", retries + 1, last_error)
     return []
 
 

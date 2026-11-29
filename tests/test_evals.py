@@ -125,3 +125,25 @@ def test_artifact_producing_setup_stages_write_to_the_job_workspace(tmp_path, mo
     for label, args in calls:
         if label in {"2_title_revision", "4_notes_context", "6_table_extraction"}:
             assert args[args.index("--out") + 1] == str(workspace)
+
+
+def test_cloud_detector_does_not_retry_provider_errors_through_unbounded_legacy_sdk(monkeypatch):
+    import sys
+    import types
+    import numpy as np
+    import google.genai as genai
+    import stages.step2b_cloud_detection as cloud
+
+    legacy_calls = []
+    legacy = types.ModuleType("google.generativeai")
+    legacy.configure = lambda **kwargs: legacy_calls.append("configure")
+    legacy.GenerativeModel = lambda model: legacy_calls.append("create-model")
+    monkeypatch.setitem(sys.modules, "google.generativeai", legacy)
+
+    class Models:
+        def generate_content(self, **kwargs):
+            raise RuntimeError("temporary provider error")
+
+    monkeypatch.setattr(genai, "Client", lambda **kwargs: types.SimpleNamespace(models=Models()))
+    assert cloud._gemini_call(np.zeros((8, 8, 3), dtype=np.uint8), "test-key", retries=0) == []
+    assert legacy_calls == []
