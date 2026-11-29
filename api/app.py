@@ -122,7 +122,11 @@ async def create_batch_jobs(
                 "register_path":str(register_path),"sow_path":str(sow_path),
                 "workers":max(1,min(workers,8)),"pair_evals":[]}
             (workspace/"worker_payload.json").write_text(json.dumps(state),encoding="utf-8")
-            job,_=STORE.create(job_id,workspace,drawing_path.name,owner_id=principal)
+            job,created=STORE.create(job_id,workspace,drawing_path.name,owner_id=principal)
+     if not created:
+         import shutil
+         shutil.rmtree(workspace,ignore_errors=True)
+         raise HTTPException(409,"Batch item unexpectedly deduplicated.")
             output.append({"job_id":job_id,"status":"queued","status_url":f"/api/jobs/{job_id}"})
         except Exception:
             import shutil
