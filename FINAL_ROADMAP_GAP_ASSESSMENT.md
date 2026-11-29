@@ -39,3 +39,9 @@ The original implementation plan proposes Agno autonomous agents. The later `SYS
 3. Run a real drawing through the web API/worker and inspect all artifacts.
 4. Build a labelled manifest and run `tools/evaluate_dataset.py`.
 5. Run staging service integration and 500-upload load test only after production adapters exist.
+
+
+## Latest final-PR validation snapshot
+PR #4 latest commit at time of this note: `d771c3e4c11ac2fcb24981142843544fcd05695c`.
+- GitHub Actions run #152: Ubuntu dependency install, compile and full Python tests passed; frontend install, typecheck and Next.js build passed.
+- Windows job was still in dependency installation when this snapshot was recorded. Windows compile, pytest and PowerShell parser are therefore pending; do not treat the run as fully green.
