@@ -87,52 +87,67 @@ async def create_job(drawing:UploadFile=File(...),register:Optional[UploadFile]=
   import shutil;shutil.rmtree(workspace,ignore_errors=True);raise
 @app.post("/api/jobs/batch",status_code=202)
 async def create_batch_jobs(
- drawings:list[UploadFile]=File(...),
- register:Optional[UploadFile]=File(None),sow:Optional[UploadFile]=File(None),
- workers:int=Form(1),principal:str=Depends(require_api_key)
+    drawings: list[UploadFile] = File(...),
+    register: Optional[UploadFile] = File(None),
+    sow: Optional[UploadFile] = File(None),
+    workers: int = Form(1),
+    principal: str = Depends(require_api_key),
 ):
-    """Enqueue multiple drawings independently; each receives an isolated durable job."""
-    if not drawings:raise HTTPException(400,"At least one drawing is required.")
-    if len(drawings)>int(os.getenv("CDCI_BATCH_MAX_FILES","50")):
-        raise HTTPException(413,"Batch exceeds CDCI_BATCH_MAX_FILES.")
+    """Enqueue each drawing independently and return the individual job IDs."""
+    if not drawings:
+        raise HTTPException(400, "At least one drawing is required.")
+    max_files = int(os.getenv("CDCI_BATCH_MAX_FILES", "50"))
+    if len(drawings) > max_files:
+        raise HTTPException(413, f"Batch exceeds CDCI_BATCH_MAX_FILES ({max_files}).")
     if not (os.getenv("GEMINI_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")):
-        raise HTTPException(400,"Set GEMINI_KEY on the API worker.")
-    output=[]
+        raise HTTPException(400, "Set GEMINI_KEY on the API worker.")
+
+    register_default = ROOT / "ANNEXURE-4_4224-MGDV-6-50-2004-001-C.xlsx"
+    sow_default = ROOT / "ANNEXURE-2_CDC-SYMBOLS_USED_AND_NOT_USED.xlsx"
+    output = []
     for drawing in drawings:
-        if not drawing.filename:raise HTTPException(400,"Every batch item must have a filename.")
-        job_id=uuid.uuid4().hex
-        workspace=(RUNTIME/"jobs"/job_id).resolve()
-        upload_dir=workspace/"uploads";upload_dir.mkdir(parents=True,exist_ok=False)
-        drawing_path=upload_dir/("drawing__"+_safe_name(drawing.filename))
+        if not drawing.filename:
+            raise HTTPException(400, "Every batch item must have a filename.")
+        job_id = uuid.uuid4().hex
+        workspace = (RUNTIME / "jobs" / job_id).resolve()
+        upload_dir = workspace / "uploads"
+        upload_dir.mkdir(parents=True, exist_ok=False)
+        drawing_path = upload_dir / ("drawing__" + _safe_name(drawing.filename))
         try:
-            await _save_upload(drawing,drawing_path,ALLOWED_DRAWINGS,MAX_UPLOAD)
-            register_default=ROOT/"ANNEXURE-4_4224-MGDV-6-50-2004-001-C.xlsx"
-            sow_default=ROOT/"ANNEXURE-2_CDC-SYMBOLS_USED_AND_NOT_USED.xlsx"
+            await _save_upload(drawing, drawing_path, ALLOWED_DRAWINGS, MAX_UPLOAD)
             if register is not None:
-                register_path=upload_dir/("register__"+_safe_name(register.filename or "register.xlsx"))
-                await _save_upload(register,register_path,{".xlsx",".xlsm"},MAX_UPLOAD)
-            else:register_path=register_default
+                register_path = upload_dir / ("register__" + _safe_name(register.filename or "register.xlsx"))
+                await _save_upload(register, register_path, {".xlsx", ".xlsm"}, MAX_UPLOAD)
+            else:
+                register_path = register_default
             if sow is not None:
-                sow_path=upload_dir/("sow__"+_safe_name(sow.filename or "scope.xlsx"))
-                await _save_upload(sow,sow_path,{".xlsx",".xlsm"},MAX_UPLOAD)
-            else:sow_path=sow_default
+                sow_path = upload_dir / ("sow__" + _safe_name(sow.filename or "scope.xlsx"))
+                await _save_upload(sow, sow_path, {".xlsx", ".xlsm"}, MAX_UPLOAD)
+            else:
+                sow_path = sow_default
             if not register_path.is_file() or not sow_path.is_file():
-                raise HTTPException(400,"Required Annexure-4 or SOW workbook is missing.")
-            state={"job_id":job_id,"workspace":str(workspace),"drawing_path":str(drawing_path),
-                "register_path":str(register_path),"sow_path":str(sow_path),
-                "workers":max(1,min(workers,8)),"pair_evals":[]}
-            (workspace/"worker_payload.json").write_text(json.dumps(state),encoding="utf-8")
-            job,created=STORE.create(job_id,workspace,drawing_path.name,owner_id=principal)
-     if not created:
-         import shutil
-         shutil.rmtree(workspace,ignore_errors=True)
-         raise HTTPException(409,"Batch item unexpectedly deduplicated.")
-            output.append({"job_id":job_id,"status":"queued","status_url":f"/api/jobs/{job_id}"})
+                raise HTTPException(400, "Required Annexure-4 or SOW workbook is missing.")
+            state = {
+                "job_id": job_id, "workspace": str(workspace),
+                "drawing_path": str(drawing_path), "register_path": str(register_path),
+                "sow_path": str(sow_path), "workers": max(1, min(workers, 8)),
+                "pair_evals": [],
+            }
+            (workspace / "worker_payload.json").write_text(json.dumps(state), encoding="utf-8")
+            job, created = STORE.create(job_id, workspace, drawing_path.name, owner_id=principal)
+            if not created:
+                import shutil
+                shutil.rmtree(workspace, ignore_errors=True)
+                raise HTTPException(409, "Batch item unexpectedly deduplicated.")
+            output.append({
+                "job_id": job_id, "status": "queued",
+                "status_url": f"/api/jobs/{job_id}",
+            })
         except Exception:
             import shutil
-            shutil.rmtree(workspace,ignore_errors=True)
+            shutil.rmtree(workspace, ignore_errors=True)
             raise
-    return {"count":len(output),"jobs":output}
+    return {"count": len(output), "jobs": output}
 
 
 @app.get("/api/jobs")
