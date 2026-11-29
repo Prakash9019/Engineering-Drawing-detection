@@ -1,0 +1,33 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python 'C:\\Users\\HI\\Engineering-Drawing-detection\\.codex\\hooks\\secret_scanner.py'"
+          },
+          {
+            "type": "command",
+            "command": "python 'C:\\Users\\HI\\Engineering-Drawing-detection\\.codex\\hooks\\code_quality.py'"
+          },
+          {
+            "type": "command",
+            "command": "python 'C:\\Users\\HI\\Engineering-Drawing-detection\\.codex\\hooks\\fast_test_runner.py'"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python 'C:\\Users\\HI\\Engineering-Drawing-detection\\.codex\\hooks\\completion_check.py'"
+          }
+        ]
+      }
+    ]
+  }
+}
