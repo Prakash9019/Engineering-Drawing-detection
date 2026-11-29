@@ -63,7 +63,8 @@ Invoke-Step "Candidates" "stages/step5a_candidate_extraction.py" @("--context",(
 Copy-Item (Join-Path $Out "step5a_candidates.json") (Join-Path $Out "step5a_candidates_full.json") -Force
 Invoke-Step "Geometry" "stages/step5b_geometric_association.py" @("--candidates",(Join-Path $Out "step5a_candidates_full.json"),"--image",$Drawing,"--out",$Out) @("step5b_associations.json")
 Copy-Item (Join-Path $Out "step5b_associations.json") (Join-Path $Out "step5b_associations_full.json") -Force
-Invoke-Step "Hierarchy" "stages/step5b2_hierarchy.py" @("--associations",(Join-Path $Out "step5b_associations_full.json"),"--image",$Drawing,"--out",$Out) @("step5b2_hierarchy_full.json")
+Invoke-Step "Hierarchy graph" "stages/step5b2_hierarchy.py" @("--associations",(Join-Path $Out "step5b_associations_full.json"),"--image",$Drawing,"--context",(Join-Path $Out "drawing_context.json"),"--out",$Out) @("step5b2_hierarchy.json")
+Copy-Item (Join-Path $Out "step5b2_hierarchy.json") (Join-Path $Out "step5b2_hierarchy_full.json") -Force
 Invoke-Step "Hierarchy deliverables" "stages/step9_hierarchy_deliverables.py" @("--hierarchy",(Join-Path $Out "step5b2_hierarchy_full.json"),"--context",(Join-Path $Out "drawing_context.json"),"--out",$Out) @("final_hierarchy.xlsx","hierarchy_viewer.html","hierarchy_graph.html")
 Invoke-Step "Validation" "stages/step5c_validation_engine.py" @("--associations",(Join-Path $Out "step5b_associations_full.json"),"--register",$Register,"--notes",(Join-Path $Out "notes_context.json"),"--out",$Out) @("step5c_validated.json")
 Invoke-Step "Deduplication" "stages/step5d_duplicate_resolution.py" @("--validated",(Join-Path $Out "step5c_validated.json"),"--out",$Out) @("step5d_deduped.json","step5_final_output.json")
