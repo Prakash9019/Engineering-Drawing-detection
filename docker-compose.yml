@@ -1,0 +1,35 @@
+# CDCI local production-like stack (NOT horizontally scalable)
+# This compose file intentionally runs one worker against a local SQLite volume.
+# Use PRODUCTION_DEPLOYMENT.md before moving this to a cloud platform.
+services:
+  api:
+    build: .
+    command: ["python","-m","uvicorn","api.app:app","--host","0.0.0.0","--port","8000"]
+    env_file: .env
+    environment:
+      CDCI_RUNTIME_DIR: /app/runtime
+    ports:
+      - "8000:8000"
+    volumes:
+      - cdci_runtime:/app/runtime
+    depends_on:
+      - worker
+  worker:
+    build: .
+    command: ["python","-m","api.worker"]
+    env_file: .env
+    environment:
+      CDCI_RUNTIME_DIR: /app/runtime
+    volumes:
+      - cdci_runtime:/app/runtime
+  web:
+    build:
+      context: ./web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+volumes:
+  cdci_runtime:
