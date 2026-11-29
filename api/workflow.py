@@ -242,8 +242,10 @@ def _build_full_hierarchy(state: WorkflowState) -> WorkflowState:
     _, out = _paths(state)
     _step(state, "9_hierarchy_graph", "stages/step5b2_hierarchy.py",
           ["--associations", str(out / "step5b_associations_full.json"),
-           "--image", state["drawing_path"], "--out", str(out)],
-          ["step5b2_hierarchy_full.json"])
+           "--image", state["drawing_path"], "--context", str(out / "drawing_context.json"),
+           "--out", str(out)],
+          ["step5b2_hierarchy.json"])
+    shutil.copy2(out / "step5b2_hierarchy.json", out / "step5b2_hierarchy_full.json")
     _step(state, "9b_hierarchy_deliverables", "stages/step9_hierarchy_deliverables.py",
           ["--hierarchy", str(out / "step5b2_hierarchy_full.json"),
            "--context", str(out / "drawing_context.json"), "--out", str(out)],
