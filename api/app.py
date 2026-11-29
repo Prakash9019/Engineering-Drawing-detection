@@ -120,11 +120,13 @@ async def create_batch_jobs(
         try:
             await _save_upload(drawing, drawing_path, ALLOWED_DRAWINGS, MAX_UPLOAD)
             if register is not None:
+                await register.seek(0)
                 register_path = upload_dir / ("register__" + _safe_name(register.filename or "register.xlsx"))
                 await _save_upload(register, register_path, {".xlsx", ".xlsm"}, MAX_UPLOAD)
             else:
                 register_path = register_default
             if sow is not None:
+                await sow.seek(0)
                 sow_path = upload_dir / ("sow__" + _safe_name(sow.filename or "scope.xlsx"))
                 await _save_upload(sow, sow_path, {".xlsx", ".xlsm"}, MAX_UPLOAD)
             else:
