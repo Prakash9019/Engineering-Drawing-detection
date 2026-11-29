@@ -15,6 +15,8 @@ def setup_api(tmp_path,monkeypatch):
     monkeypatch.setenv("CDCI_ENV","test")
     monkeypatch.setenv("CDCI_AUTH_MODE","local")
     monkeypatch.setenv("CDCI_RUNTIME_DIR",str(tmp_path))
+    # Keep telemetry tests local even when a developer's .env enables Atlas.
+    monkeypatch.setenv("MONGODB_URI","")
 
 def png_bytes():
     from PIL import Image
@@ -67,6 +69,61 @@ def test_upload_rejects_disallowed_and_oversized_files(monkeypatch,tmp_path):
 def test_artifact_download_allowlist(monkeypatch,tmp_path):
     setup_api(tmp_path,monkeypatch);client=TestClient(app_module.app)
     assert client.get("/api/jobs/none/files/../../jobs.sqlite3").status_code==404
+
+def test_cloud_editor_approval_resumes_the_same_job(monkeypatch,tmp_path):
+    """A real editor save writes Step 2C artifacts then puts the job back on the queue."""
+    setup_api(tmp_path,monkeypatch);client=TestClient(app_module.app)
+    workspace=tmp_path/"cloud-review";workspace.mkdir()
+    image=workspace/"drawing.png";image.write_bytes(png_bytes())
+    (workspace/"worker_payload.json").write_text(__import__("json").dumps({"drawing_path":str(image)}))
+    (workspace/"outer_clouds_v2.json").write_text(__import__("json").dumps({
+        "clouds":[{"id":"C1","tag":"outer","source":"gemini","confidence":0.9,
+                   "scallopedness":1.2,"bbox":[1,1,3,3],"area":4,"polygon":[[1,1],[3,1],[3,3],[1,3]]}],
+        "stats":{"image_size":[4,4]}
+    }))
+    app_module.STORE.create("cloud-review",workspace,"drawing.png")
+    app_module.STORE.update("cloud-review",status="awaiting_cloud_review",workflow_phase="awaiting_cloud_review")
+
+    editor=client.get("/api/jobs/cloud-review/cloud-review")
+    assert editor.status_code==200
+    assert "/api/jobs/cloud-review/cloud-review/data" in editor.text
+    approved=client.post("/api/jobs/cloud-review/cloud-review",json={"clouds":[{
+        "id":"C1","source":"gemini","status":"approved","confidence":0.9,
+        "polygon_display":[[600,600],[1800,600],[1800,1800],[600,1800]],
+        "polygon_img":[[1,1],[3,1],[3,3],[1,3]],"polygon_json":[[1,1],[3,1],[3,3],[1,3]]
+    }],"edit_summary":{"original_count":1,"deleted":0,"added":0,"modified":0,"merged":0}})
+    assert approved.status_code==200,approved.text
+    assert (workspace/"approved_clouds.json").is_file()
+    assert (workspace/"overlay_approved.jpg").is_file()
+    job=app_module.STORE.get("cloud-review")
+    assert job["status"]=="queued"
+    assert job["payload"]["workflow_phase"]=="post_cloud_review"
+
+def test_completed_job_serves_nested_final_visual(monkeypatch,tmp_path):
+    setup_api(tmp_path,monkeypatch);client=TestClient(app_module.app)
+    workspace=tmp_path/"visual-job";(workspace/"stages").mkdir(parents=True)
+    (workspace/"stages"/"dup_filtered_overview.jpg").write_bytes(b"final-visual")
+    app_module.STORE.create("visual-job",workspace,"drawing.png")
+    app_module.STORE.update("visual-job",status="completed")
+    response=client.get("/api/jobs/visual-job/files/stages/dup_filtered_overview.jpg")
+    assert response.status_code==200
+    assert response.content==b"final-visual"
+
+def test_stage_insights_expose_completed_stage_output(monkeypatch,tmp_path):
+    """The UI can explain a completed stage without another model call."""
+    setup_api(tmp_path,monkeypatch);client=TestClient(app_module.app)
+    workspace=tmp_path/"insight-job";workspace.mkdir()
+    (workspace/"drawing_context.json").write_text(__import__("json").dumps({
+        "document_type":"P&ID","width_px":9934,"height_px":7017,"resolution_dpi":300,
+        "gemini_classification":{"image_quality":"medium","confidence":0.9}
+    }))
+    app_module.STORE.create("insight-job",workspace,"drawing.png")
+    response=client.get("/api/jobs/insight-job/stage-insights")
+    assert response.status_code==200,response.text
+    stage=response.json()["stages"][0]
+    assert stage["stage"]=="1_format_detection"
+    assert "P&ID" in stage["summary"]
+    assert stage["details"]["Resolution"]=="9934 × 7017 px"
 
 def test_job_owner_cannot_read_another_principals_job(monkeypatch,tmp_path):
     setup_api(tmp_path,monkeypatch)

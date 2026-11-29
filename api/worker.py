@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 from dotenv import load_dotenv
 from api.store import JobStore, LeaseLost
-from api.workflow import build_graph
+from api.workflow import build_cloud_review_graph, build_graph
 ROOT=Path(__file__).resolve().parents[1]
 load_dotenv(ROOT/".env",override=False)
 RUNTIME=Path(os.getenv("CDCI_RUNTIME_DIR",ROOT/"runtime")).resolve();RUNTIME.mkdir(parents=True,exist_ok=True)
@@ -29,8 +29,8 @@ def _build_graph():
  connection=sqlite3.connect(RUNTIME/"langgraph-checkpoints.sqlite3",timeout=30,check_same_thread=False)
  from langgraph.checkpoint.sqlite import SqliteSaver
  saver=SqliteSaver(connection);saver.setup()
- return build_graph(saver),connection
-def run_once(store:JobStore,graph:Any)->bool:
+ return build_graph(saver),build_cloud_review_graph(saver),connection
+def run_once(store:JobStore,graph:Any,review_graph:Any|None=None)->bool:
  lease=int(os.getenv("CDCI_WORKER_LEASE_SECONDS","1800"));item=store.claim_next(WORKER_ID,lease)
  if item is None:return False
  job_id=item["job_id"];token=item["lease_token"];workspace=Path(item["workspace"]).resolve()
@@ -45,13 +45,23 @@ def run_once(store:JobStore,graph:Any)->bool:
   os.environ["CDCI_LEASE_TOKEN"]=str(token)
   store.event_if_owned(job_id,WORKER_ID,token,"job.started",attempt=item["attempts"])
   guard.assert_owned()
-  result=graph.invoke(state,config={"configurable":{"thread_id":job_id},"recursion_limit":40})
+  phase=state.get("workflow_phase","initial")
+  active_graph=review_graph if phase=="initial" and review_graph is not None else graph
+  result=active_graph.invoke(state,config={"configurable":{"thread_id":f"{job_id}:{phase}"},"recursion_limit":40})
   guard.assert_owned()
-  artifacts=sorted(p.name for p in workspace.iterdir() if p.is_file() and p.name!="worker_payload.json")
-  store.finish(job_id,WORKER_ID,"completed",lease_token=token,message="Workflow completed",
-   pair_evals=result.get("pair_evals",[]),artifacts=artifacts,extraction_scope=result.get("extraction_scope"),
-   _terminal_event="job.completed",
-   _terminal_fields={"worker_id":WORKER_ID,"artifact_count":len(artifacts),"lease_token":token})
+  artifacts=sorted(str(p.relative_to(workspace)).replace("\\","/") for p in workspace.rglob("*")
+                   if p.is_file() and p.name!="worker_payload.json")
+  if phase=="initial" and review_graph is not None:
+   store.finish(job_id,WORKER_ID,"awaiting_cloud_review",lease_token=token,
+    message="Revision clouds are ready for review. Open Step 2C, adjust if needed, then save to continue.",
+    workflow_phase="awaiting_cloud_review",pair_evals=result.get("pair_evals",[]),artifacts=artifacts,
+    _terminal_event="cloud_review.requested",
+    _terminal_fields={"worker_id":WORKER_ID,"artifact_count":len(artifacts),"lease_token":token})
+  else:
+   store.finish(job_id,WORKER_ID,"completed",lease_token=token,message="Workflow completed",
+    pair_evals=result.get("pair_evals",[]),artifacts=artifacts,extraction_scope=result.get("extraction_scope"),
+    _terminal_event="job.completed",
+    _terminal_fields={"worker_id":WORKER_ID,"artifact_count":len(artifacts),"lease_token":token})
  except LeaseLost:LOG.warning("Stale worker abandoning job %s",job_id)
  except Exception as exc:
   LOG.exception("Job %s failed",job_id)
@@ -74,11 +84,11 @@ def main():
   from api.telemetry import configure_telemetry,instrument_genai
   configure_telemetry();instrument_genai()
  except Exception:pass
- store=JobStore(RUNTIME/"jobs.sqlite3");graph,connection=_build_graph()
+ store=JobStore(RUNTIME/"jobs.sqlite3");graph,review_graph,connection=_build_graph()
  poll=float(os.getenv("CDCI_WORKER_POLL_SECONDS","2"));LOG.warning("Worker %s started",WORKER_ID)
  try:
   while True:
-   if not run_once(store,graph):time.sleep(poll)
+   if not run_once(store,graph,review_graph):time.sleep(poll)
  except KeyboardInterrupt:LOG.warning("Worker stopping")
  finally:connection.close()
 if __name__=="__main__":main()

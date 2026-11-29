@@ -180,10 +180,20 @@ def _pair_01(state: WorkflowState) -> WorkflowState:
 
 
 def _pair_02(state: WorkflowState) -> WorkflowState:
+    _cloud_detection(state)
+    return _notes_context(state)
+
+
+def _cloud_detection(state: WorkflowState) -> WorkflowState:
     _, out = _paths(state)
     _step(state, "3_revision_clouds", "stages/step2b_cloud_detection.py",
           [state["drawing_path"], "--out", str(out), ],
           ["outer_clouds_v2.json"])
+    return {}
+
+
+def _notes_context(state: WorkflowState) -> WorkflowState:
+    _, out = _paths(state)
     _step(state, "4_notes_context", "stages/step3_notes_agent.py",
           ["--context", str(out / "drawing_context.json"), "--out", str(out)],
           ["notes_context.json"])
@@ -310,14 +320,26 @@ def _pair_06(state: WorkflowState) -> WorkflowState:
           ["--candidates", str(out / "step5a_candidates.json"),
            "--deduped", str(out / "step5d_deduped.json"),
            "--sow", str(out / "sow_symbol_memory.json"),
-           "--image", state["drawing_path"], "--out", str(out / "stages")])
+           "--image", state["drawing_path"], "--out", str(out / "stages")],
+          ["stages/5a_detection_overview.jpg", "stages/dup_filtered_overview.jpg", "stages/manifest.json"])
     return {"pair_evals": _eval(state, "eval_06_normalization_routing")}
 
 
-def build_graph(checkpointer: Any = None):
+def build_cloud_review_graph(checkpointer: Any = None):
+    """The durable first leg: stop after the real Step 2B cloud artifacts."""
     builder = StateGraph(WorkflowState)
     builder.add_node("format_and_title", _pair_01)
-    builder.add_node("clouds_and_notes", _pair_02)
+    builder.add_node("detect_revision_clouds", _cloud_detection)
+    builder.add_edge(START, "format_and_title")
+    builder.add_edge("format_and_title", "detect_revision_clouds")
+    builder.add_edge("detect_revision_clouds", END)
+    return builder.compile(checkpointer=checkpointer)
+
+
+def build_graph(checkpointer: Any = None):
+    """The post-approval leg of the pipeline, resumed by the Step 2C save."""
+    builder = StateGraph(WorkflowState)
+    builder.add_node("notes_context", _notes_context)
     builder.add_node("scope_and_tables", _pair_03)
     builder.add_node("extract_full_sheet", _extract_full_sheet)
     builder.add_node("route_deliverable_scope", _route_scope)
@@ -328,9 +350,8 @@ def build_graph(checkpointer: Any = None):
     builder.add_node("hierarchy_validate_dedup", _pair_05)
     builder.add_node("normalize_and_route", _pair_06)
 
-    builder.add_edge(START, "format_and_title")
-    builder.add_edge("format_and_title", "clouds_and_notes")
-    builder.add_edge("clouds_and_notes", "scope_and_tables")
+    builder.add_edge(START, "notes_context")
+    builder.add_edge("notes_context", "scope_and_tables")
     builder.add_edge("scope_and_tables", "extract_full_sheet")
 
     # Fan out: the hierarchy always uses full-sheet candidates while the

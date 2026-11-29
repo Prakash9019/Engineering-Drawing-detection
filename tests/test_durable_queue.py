@@ -32,6 +32,28 @@ def test_worker_can_start_and_finish_a_queued_job(tmp_path,monkeypatch):
     assert job["status"]=="completed"
     assert any(e["event"]=="job.started" for e in job["events"])
 
+def test_worker_pauses_after_cloud_detection_until_editor_approval(tmp_path,monkeypatch):
+    """The first worker pass must release its lease for the real Step 2C review."""
+    from api.worker import run_once
+    monkeypatch.setenv("CDCI_WORKER_LEASE_SECONDS","90")
+    workspace=tmp_path/"cloud-review-job";workspace.mkdir()
+    (workspace/"worker_payload.json").write_text(json.dumps({
+        "job_id":"cloud-review-job","workspace":str(workspace),"workflow_phase":"initial"
+    }))
+    store=JobStore(tmp_path/"jobs.sqlite3")
+    store.create("cloud-review-job",workspace,"drawing.png")
+    class ReviewGraph:
+        def invoke(self,state,config): return {"pair_evals":[{"eval_id":"eval_01_format_title","status":"PASS"}]}
+    class ResumeGraph:
+        def invoke(self,state,config): raise AssertionError("resume graph must not run before approval")
+
+    assert run_once(store,ResumeGraph(),review_graph=ReviewGraph()) is True
+
+    job=store.get("cloud-review-job")
+    assert job["status"]=="awaiting_cloud_review"
+    assert job["payload"]["workflow_phase"]=="awaiting_cloud_review"
+    assert any(e["event"]=="cloud_review.requested" for e in job["events"])
+
 def test_claim_queued_job_is_atomic_and_leased(tmp_path):
     store=JobStore(tmp_path/"jobs.sqlite3"); ws=tmp_path/"job"; ws.mkdir()
     store.create("job-1",ws,"drawing.pdf")

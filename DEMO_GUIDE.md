@@ -67,7 +67,9 @@ Open [http://localhost:3000](http://localhost:3000). The API health check is [ht
 
 Choose a PDF, PNG, JPG/JPEG, or TIFF drawing in the upload panel. `input_drawing.jpg` is the checked-in sample. The default Annexure-4 and Annexure-2/SOW workbooks are used when you do not upload replacements. Keep SAHI workers at `1` for a first run. Select **Queue extraction workflow**.
 
-The dashboard shows the job ID, current status, stage events, six deterministic paired quality gates, extraction scope, and errors. Once the job completes, download `final_tags.xlsx`, `final_hierarchy.xlsx`, the hierarchy HTML views, the coverage report, comparison workbook, and human review queue from the results panel. Review decisions can be recorded there as well. Files are stored under `runtime/jobs/<job-id>/`; SQLite queue and checkpoint files are under `runtime/`.
+The dashboard shows the job ID, current status, stage events, six deterministic paired quality gates, extraction scope, and errors. After revision-cloud detection it deliberately pauses at **Step 2C**. Open the embedded or full-size cloud editor, correct the green cloud boundaries if needed, then choose **Done → Save & Exit**. That writes `approved_clouds.json`, `cloud_mask_approved.png`, and `overlay_approved.jpg`, and automatically requeues the same job for the remaining stages.
+
+On completion, the results panel displays the approved cloud overlay and final deduplicated tag overlay (`stages/dup_filtered_overview.jpg`) before offering downloads. Download `final_tags.xlsx`, `final_hierarchy.xlsx`, the hierarchy HTML views, coverage report, comparison workbook, and (if routing produced items) `human_review_queue.json`. A review queue is an output for exceptional tags; it does not create an empty approval gate. Files are stored under `runtime/jobs/<job-id>/`; SQLite queue and checkpoint files are under `runtime/`.
 
 ## Troubleshooting
 
@@ -85,12 +87,12 @@ The dashboard shows the job ID, current status, stage events, six deterministic 
 
 1. **0:00–1:00 — Start and orient.** Show the three terminals, health endpoint, and dashboard. Explain the API/worker split and local SQLite queue.
 2. **1:00–2:00 — Submit.** Upload `input_drawing.jpg`, keep the default workbooks and one patch worker, and enqueue it. Point out the generated job ID.
-3. **2:00–4:30 — Follow progress.** Show stage-by-stage updates and paired gates while the worker runs. Explain the full-sheet hierarchy branch and scope-based deliverable branch.
-4. **4:30–6:00 — Inspect output.** Show completion, extraction scope, quality gate results, and download `final_tags.xlsx` or `final_hierarchy.xlsx`.
-5. **6:00–7:00 — Discuss review and boundaries.** Open the review queue and explain local persistence, optional integrations, and the documented production scale-up path.
+3. **2:00–3:00 — Review a real intermediate artifact.** When Step 2C appears, open the cloud editor, point out the source drawing and editable cloud geometry, make a small correction if appropriate, then save. Explain that the same queued job resumes from its durable job directory.
+4. **3:00–5:30 — Follow progress.** Show stage-by-stage updates and paired gates while the worker runs. Explain the full-sheet hierarchy branch and scope-based deliverable branch.
+5. **5:30–7:00 — Inspect output.** Show the approved-cloud and final-tag images first, then download `final_tags.xlsx` or `final_hierarchy.xlsx`. Explain that a tag review queue is optional and only contains routed exceptions.
 
 Gemini is an external service, so processing duration and model output vary. A live run was only verified when the accompanying check report says so.
 
 ## Verification performed in this checkout
 
-As of 2026-11-29, the existing Python suite, Python compile/secret checks, frontend typecheck, and production frontend build passed (results are recorded in the PR description). A real upload was accepted, and the Gemini 3.5 Flash-Lite classification and title/revision requests returned HTTP 200 after updating the model IDs and using the Windows trust store. The end-to-end run did not complete: Gemini returned transient 503 responses during title processing in earlier attempts, and the latest run remained in revision-cloud processing until stopped. Tesseract was not installed, so those live runs used the pipeline's OCR fallback. A completed workbook/artifact download and external Langfuse/OTLP trace delivery were not verified.
+As of 2026-11-29, `tests/test_core.py`, `tests/test_evals.py`, and `tests/test_durable_queue.py` passed, including the durable pause/resume test for Step 2C. The focused API tests passed for saving cloud approval and serving nested final overlays; frontend typecheck passed. A production frontend build compiled successfully, but its final static-page collection did not complete in the command time window. A real upload was accepted, and the Gemini 3.5 Flash-Lite classification and title/revision requests returned HTTP 200 after updating the model IDs and using the Windows trust store. The end-to-end run did not complete: Gemini returned transient 503 responses during title processing in earlier attempts, and the latest run remained in revision-cloud processing until stopped. Tesseract was not installed, so those live runs used the pipeline's OCR fallback. A completed external Gemini processing run, completed workbook/artifact download, and external Langfuse/OTLP trace delivery were not verified.

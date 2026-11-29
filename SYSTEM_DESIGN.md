@@ -2,7 +2,7 @@
 
 ## Current architecture
 
-This is a local, single-host P&ID extraction demo. The Next.js page uploads a drawing and optional workbooks to FastAPI. FastAPI validates extensions and file signatures, writes files to a per-job directory, stores a job and durable events in SQLite, then returns a job ID. A separate Python worker claims jobs from the SQLite queue with a renewable lease and invokes the existing extraction scripts through a LangGraph state graph. The graph checkpoints to a local SQLite checkpointer. Job events are available through replayable server-sent events (SSE), and the UI falls back to polling status when needed. Completed workbooks, reports, JSON and hierarchy views remain in the job directory and are served through an artifact allowlist.
+This is a local, single-host P&ID extraction demo. The Next.js page uploads a drawing and optional workbooks to FastAPI. FastAPI validates extensions and file signatures, writes files to a per-job directory, stores a job and durable events in SQLite, then returns a job ID. A separate Python worker claims jobs from the SQLite queue with a renewable lease and invokes the existing extraction scripts through LangGraph. Job events are available through replayable server-sent events (SSE), and the UI falls back to polling status when needed. Completed workbooks, reports, JSON, hierarchy views, and allowlisted visual overlays remain in the job directory.
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,9 @@ The UI presents 12 logical stages. The existing scripts are grouped into graph n
 11. CEDM normalization (`step7_cedm_normalizer.py`).
 12. Confidence routing and deliverables (`step8_confidence_router.py`, coverage/comparison reports and stage visualization).
 
-After stages 1–6, the graph extracts full-sheet candidates. It fans out: the hierarchy branch always uses full-sheet candidates; the deliverable branch checks `extraction_scope` in `drawing_context.json`, running a cloud-scoped extraction for `CLOUD_ONLY` or reusing full-sheet results otherwise. The branches rejoin before validation, deduplication and normalization. Six paired eval gates check artifact and data contracts; they do not judge semantic accuracy or replace a labelled recall benchmark.
+The worker intentionally uses two graph legs. The pre-review leg runs format/title and Step 2B cloud detection, then releases its lease with `awaiting_cloud_review`. FastAPI serves the existing Step 2C editor from that job's artifacts. Saving approved geometry writes `approved_clouds.json`, `cloud_mask_approved.png`, and `overlay_approved.jpg`, changes the persisted phase to `post_cloud_review`, and requeues the same job. The second graph leg resumes with notes and the remaining stages. This is a practical durable human checkpoint without keeping a worker process idle or pretending that an asynchronous browser editor is a synchronous LangGraph node.
+
+After notes, scope, and table stages, the graph extracts full-sheet candidates. It fans out: the hierarchy branch always uses full-sheet candidates; the deliverable branch checks `extraction_scope` in `drawing_context.json`, running a cloud-scoped extraction for `CLOUD_ONLY` or reusing full-sheet results otherwise. The branches rejoin before validation, deduplication and normalization. The final visualizer creates annotated detection and deduplication images; the UI shows the approved-cloud overlay and final deduplicated overview. Six paired eval gates check artifact and data contracts; they do not judge semantic accuracy or replace a labelled recall benchmark.
 
 ## Why these components
 
