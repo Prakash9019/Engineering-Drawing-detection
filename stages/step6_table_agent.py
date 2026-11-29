@@ -69,8 +69,8 @@ log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
 # ── Models ─────────────────────────────────────────────────────────────────────
-GEMINI_FLASH_MODEL   = os.getenv("CDCI_MODEL_TABLE", "gemini-2.5-flash")
-GEMINI_PRO_MODEL     = os.getenv("CDCI_MODEL_TABLE_FALLBACK", "gemini-2.5-pro")
+GEMINI_FLASH_MODEL   = os.getenv("CDCI_MODEL_TABLE", "gemini-3.8-flash")
+GEMINI_PRO_MODEL     = os.getenv("CDCI_MODEL_TABLE_FALLBACK", "gemini-3.8-flash")
 GEMINI_MAX_SIDE      = 4096
 
 # ── Fallback scan tiles (used when binary not available for adaptive detection) ──
@@ -287,7 +287,10 @@ def tesseract_table_ocr(crop_bgr: np.ndarray) -> str:
 def _build_gemini_client(api_key: str):
     try:
         import google.genai as genai
-        client = genai.Client(api_key=api_key)
+        from google.genai import types as gtypes
+        client = genai.Client(api_key=api_key, http_options=gtypes.HttpOptions(
+            timeout=int(os.getenv("CDCI_GEMINI_TIMEOUT_MS", "120000")),
+            retry_options=gtypes.HttpRetryOptions(attempts=1)))
         return client, "new"
     except Exception:
         pass
@@ -1014,4 +1017,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

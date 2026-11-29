@@ -72,7 +72,7 @@ log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
 # ── Models ─────────────────────────────────────────────────────────────────────
-GEMINI_MODEL    = os.getenv("CDCI_MODEL_TITLE", "gemini-2.5-flash")
+GEMINI_MODEL    = os.getenv("CDCI_MODEL_TITLE", "gemini-3.8-flash")
 GEMINI_MAX_SIDE = 3000   # title block needs high res for small text
 
 # ── Title block location heuristics ───────────────────────────────────────────
@@ -192,7 +192,11 @@ def detect_title_block_region(img: np.ndarray) -> tuple[np.ndarray, dict, tuple]
 def _build_gemini_client(api_key: str):
     try:
         import google.genai as genai
-        return genai.Client(api_key=api_key), "new"
+        from google.genai import types as gtypes
+        client = genai.Client(api_key=api_key, http_options=gtypes.HttpOptions(
+            timeout=int(os.getenv("CDCI_GEMINI_TIMEOUT_MS", "120000")),
+            retry_options=gtypes.HttpRetryOptions(attempts=1)))
+        return client, "new"
     except Exception:
         pass
     try:

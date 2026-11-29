@@ -23,11 +23,14 @@ class JobStore:
              lease_token INTEGER NOT NULL DEFAULT 0,enqueued_at TEXT,claimed_at TEXT,heartbeat_at TEXT,
              owner_id TEXT NOT NULL DEFAULT 'local-demo',tenant_id TEXT NOT NULL DEFAULT 'local')""")
             cols={r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
-            migrations={"lease_token":"INTEGER NOT NULL DEFAULT 0","enqueued_at":"TEXT",
+            migrations={"lease_owner":"TEXT","lease_until":"TEXT",
+                "attempts":"INTEGER NOT NULL DEFAULT 0","idempotency_key":"TEXT",
+                "lease_token":"INTEGER NOT NULL DEFAULT 0","enqueued_at":"TEXT",
                 "claimed_at":"TEXT","heartbeat_at":"TEXT","owner_id":"TEXT NOT NULL DEFAULT 'local-demo'",
                 "tenant_id":"TEXT NOT NULL DEFAULT 'local'"}
             for name,ddl in migrations.items():
                 if name not in cols: db.execute(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_idempotency_key ON jobs(idempotency_key) WHERE idempotency_key IS NOT NULL")
             db.execute("""CREATE TABLE IF NOT EXISTS job_events(
              id INTEGER PRIMARY KEY AUTOINCREMENT,job_id TEXT NOT NULL,created_at TEXT NOT NULL,
              payload TEXT NOT NULL,FOREIGN KEY(job_id) REFERENCES jobs(job_id))""")

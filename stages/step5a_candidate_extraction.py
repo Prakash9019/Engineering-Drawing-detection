@@ -70,7 +70,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
 # ── Model config (per Gemini Multimodal Strategy doc) ─────────────────────────
 GEMINI_MODEL     = os.getenv("CDCI_MODEL_EXTRACTION", "gemini-3.1-pro-preview")
-GEMINI_FALLBACK  = "gemini-2.5-pro"
+GEMINI_FALLBACK  = "gemini-3.8-flash"
 TEMPERATURE      = 0.0      # mandatory for deterministic extraction
 MEDIA_RESOLUTION = "MEDIA_RESOLUTION_HIGH"
 GEMINI_MAX_SIDE  = 1024
@@ -426,7 +426,11 @@ def tesseract_extract_tags(crop_bgr: np.ndarray) -> list[dict]:
 def _build_gemini_client(api_key: str):
     try:
         import google.genai as genai
-        return genai.Client(api_key=api_key), "new"
+        from google.genai import types as gtypes
+        client = genai.Client(api_key=api_key, http_options=gtypes.HttpOptions(
+            timeout=int(os.getenv("CDCI_GEMINI_TIMEOUT_MS", "120000")),
+            retry_options=gtypes.HttpRetryOptions(attempts=1)))
+        return client, "new"
     except Exception:
         pass
     try:

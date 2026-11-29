@@ -8,14 +8,14 @@ from __future__ import annotations
 from typing import MutableMapping
 
 MODEL_DEFAULTS = {
-    "CDCI_MODEL_CLASSIFY": "gemini-2.5-flash-lite",
-    "CDCI_MODEL_TITLE": "gemini-2.5-flash",
+    "CDCI_MODEL_CLASSIFY": "gemini-3.5-flash-lite",
+    "CDCI_MODEL_TITLE": "gemini-3.5-flash-lite",
     "CDCI_MODEL_CLOUD": "gemini-3.1-pro-preview",
-    "CDCI_MODEL_NOTES": "gemini-2.5-flash",
-    "CDCI_MODEL_SOW": "gemini-2.5-flash",
+    "CDCI_MODEL_NOTES": "gemini-3.5-flash-lite",
+    "CDCI_MODEL_SOW": "gemini-3.5-flash-lite",
     "CDCI_MODEL_EXTRACTION": "gemini-3.1-pro-preview",
-    "CDCI_MODEL_TABLE": "gemini-2.5-flash",
-    "CDCI_MODEL_TABLE_FALLBACK": "gemini-2.5-pro",
+    "CDCI_MODEL_TABLE": "gemini-3.5-flash-lite",
+    "CDCI_MODEL_TABLE_FALLBACK": "gemini-3.8-flash",
 }
 
 STAGE_MODEL_KEY = {

@@ -65,9 +65,22 @@ def _event(state: WorkflowState, event: str, **fields: Any) -> None:
 def _run(state: WorkflowState, stage: str, script: str, args: list[str],
          required: list[str] | None = None) -> None:
     root, out = _paths(state)
-    command = [sys.executable, str(root / script), *args]
+    stage_script = str(root / script)
+    if os.name == "nt":
+        # Python's bundled CA set may not include enterprise roots installed in
+        # the Windows certificate store. Keep TLS verification enabled while
+        # using the native trust store for the isolated stage process.
+        bootstrap = (
+            "import runpy,sys; __import__('truststore').inject_into_ssl(); "
+            "sys.argv=sys.argv[1:]; "
+            "runpy.run_path(sys.argv[0],run_name='__main__')"
+        )
+        command = [sys.executable, "-c", bootstrap, stage_script, *args]
+    else:
+        command = [sys.executable, stage_script, *args]
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
+    env["PYTHONUTF8"] = "1"
     api_key = (env.get("GEMINI_KEY") or env.get("GOOGLE_API_KEY")
                or env.get("GEMINI_API_KEY"))
     if not api_key:
@@ -161,7 +174,7 @@ def _pair_01(state: WorkflowState) -> WorkflowState:
           [state["drawing_path"], "--out", str(out), ],
           ["drawing_context.json"])
     _step(state, "2_title_revision", "stages/step2_title_block.py",
-          ["--context", str(out / "drawing_context.json"), ],
+          ["--context", str(out / "drawing_context.json"), "--out", str(out)],
           ["title_block_context.json"])
     return {"pair_evals": _eval(state, "eval_01_format_title")}
 
@@ -172,7 +185,7 @@ def _pair_02(state: WorkflowState) -> WorkflowState:
           [state["drawing_path"], "--out", str(out), ],
           ["outer_clouds_v2.json"])
     _step(state, "4_notes_context", "stages/step3_notes_agent.py",
-          ["--context", str(out / "drawing_context.json"), ],
+          ["--context", str(out / "drawing_context.json"), "--out", str(out)],
           ["notes_context.json"])
     return {"pair_evals": _eval(state, "eval_02_cloud_notes")}
 
@@ -184,7 +197,7 @@ def _pair_03(state: WorkflowState) -> WorkflowState:
            "--skip-vision", "--context", str(out / "drawing_context.json")],
           ["sow_symbol_memory.json"])
     _step(state, "6_table_extraction", "stages/step6_table_agent.py",
-          ["--context", str(out / "drawing_context.json"), ],
+          ["--context", str(out / "drawing_context.json"), "--out", str(out)],
           ["tables_context.json"])
     return {"pair_evals": _eval(state, "eval_03_scope_tables")}
 

@@ -56,7 +56,7 @@ ADAPTIVE_C      = 10
 RASTER_DPI      = 300   # DPI to rasterize PDFs at
 
 # ── Gemini model for cheap classification ────────────────────────────────────
-GEMINI_CLASSIFY_MODEL = os.getenv("CDCI_MODEL_CLASSIFY", "gemini-2.5-flash-lite")  # cheapest/fastest
+GEMINI_CLASSIFY_MODEL = os.getenv("CDCI_MODEL_CLASSIFY", "gemini-3.5-flash-lite")  # cheapest/fastest
 GEMINI_THUMB_SIZE     = 1024                        # px for classification call
 
 # Minimum number of characters from pdftotext to call a PDF "vector"
@@ -284,7 +284,10 @@ def _build_gemini_client(api_key: str):
     """Returns (client, sdk_type). Tries new SDK then legacy."""
     try:
         import google.genai as genai
-        client = genai.Client(api_key=api_key)
+        from google.genai import types as gtypes
+        client = genai.Client(api_key=api_key, http_options=gtypes.HttpOptions(
+            timeout=int(os.getenv("CDCI_GEMINI_TIMEOUT_MS", "120000")),
+            retry_options=gtypes.HttpRetryOptions(attempts=1)))
         return client, "new"
     except Exception:
         pass

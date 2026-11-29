@@ -459,7 +459,9 @@ def _gemini_call(img_bgr: np.ndarray, api_key: str, retries: int = 2) -> List[di
         try:
             import google.genai as genai
             from google.genai import types as gtypes
-            client = genai.Client(api_key=api_key)
+            client = genai.Client(api_key=api_key, http_options=gtypes.HttpOptions(
+                timeout=int(os.getenv("CDCI_GEMINI_TIMEOUT_MS", "120000")),
+                retry_options=gtypes.HttpRetryOptions(attempts=1)))
             resp = client.models.generate_content(
                 model=GEMINI_MODEL,
                 contents=[

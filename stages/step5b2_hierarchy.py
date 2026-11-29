@@ -1492,7 +1492,11 @@ def _build_gemini_client(api_key: str):
     """Same client pattern as step5a (new google.genai, legacy fallback)."""
     try:
         import google.genai as genai
-        return genai.Client(api_key=api_key), "new"
+        from google.genai import types as gtypes
+        client = genai.Client(api_key=api_key, http_options=gtypes.HttpOptions(
+            timeout=int(os.getenv("CDCI_GEMINI_TIMEOUT_MS", "120000")),
+            retry_options=gtypes.HttpRetryOptions(attempts=1)))
+        return client, "new"
     except Exception:
         pass
     try:

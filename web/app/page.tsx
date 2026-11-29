@@ -1,7 +1,6 @@
 "use client";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 const API=process.env.NEXT_PUBLIC_API_URL||"http://127.0.0.1:8000";
-const API_KEY=process.env.NEXT_PUBLIC_CDCI_API_KEY||"";
 const STAGES=[
  ["1","Format detection","Raster / PDF inspection and image enhancement"],
  ["2","Title & revision","Drawing metadata and extraction-scope decision"],
@@ -34,7 +33,6 @@ function stageStatus(i:number,events:EventItem[],status:string){
 }
 async function apiFetch(path:string,init:RequestInit={}){
  const headers=new Headers(init.headers||{});
- if(API_KEY)headers.set("X-API-Key",API_KEY);
  return fetch(API+path,{...init,headers,cache:"no-store"});
 }
 export default function Home(){
@@ -60,9 +58,6 @@ export default function Home(){
   const connect=()=>{
    if(!active)return;
    const url=new URL(API+"/api/jobs/"+job.job_id+"/events");
-   // EventSource cannot set headers; use queryless public local stream only with auth disabled.
-   // For protected deployments we use the status endpoint fallback below.
-   if(API_KEY){const timer=window.setInterval(load,2500);return ()=>window.clearInterval(timer);}
    source=new EventSource(url.toString());
    const append=(event:MessageEvent)=>{try{const item=JSON.parse(event.data) as EventItem;setJob(current=>current?{...current,events:[...(current.events||[]),item]}:current);}catch{/* ignore malformed telemetry */}};
    const terminal=()=>{source?.close();void load();};

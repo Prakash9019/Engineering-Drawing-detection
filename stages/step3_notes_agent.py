@@ -9,7 +9,7 @@ Key improvements over v2:
     in a gap between crops
   • Uses binary_path from drawing_context.json for Tesseract (pre-computed
     CLAHE binary is cleaner than re-doing it from color)
-  • All Gemini calls use gemini-2.5-flash (better at dense text, faster)
+  • All Gemini calls use the configured Gemini Flash model (better at dense text, faster)
   • Final synthesis call: one Gemini pass over all OCR text to reconcile
     partial notes, detect multi-line continuations, and clean numbering
 """
@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
 # ── Models ────────────────────────────────────────────────────────────────────
-GEMINI_FLASH_MODEL = os.getenv("CDCI_MODEL_NOTES", "gemini-2.5-flash")
+GEMINI_FLASH_MODEL = os.getenv("CDCI_MODEL_NOTES", "gemini-3.8-flash")
 
 # ── Region detection parameters ──────────────────────────────────────────────
 OVERLAP_PX          = 80     # pixel overlap between adjacent zones
@@ -282,7 +282,11 @@ def _tesseract_ocr(crop: np.ndarray, psm: str = "6") -> str:
 def _build_gemini_client(api_key: str):
     try:
         import google.genai as genai
-        return genai.Client(api_key=api_key), "new"
+        from google.genai import types as gtypes
+        client = genai.Client(api_key=api_key, http_options=gtypes.HttpOptions(
+            timeout=int(os.getenv("CDCI_GEMINI_TIMEOUT_MS", "120000")),
+            retry_options=gtypes.HttpRetryOptions(attempts=1)))
+        return client, "new"
     except Exception:
         pass
     try:

@@ -1,52 +1,60 @@
-# System Design Document: CDCI Tag Extraction Application
+# System design
 
-## 1. Overview
-The CDCI P&ID Tag Extraction Application processes engineering diagrams to automatically extract tag information and hierarchies. Originally designed as a local sequence of Python scripts, this system design scales the application into a web service capable of handling concurrent, high-volume workloads (e.g., uploading 500 files at once).
+## Current architecture
 
-## 2. Architecture Components
+This is a local, single-host P&ID extraction demo. The Next.js page uploads a drawing and optional workbooks to FastAPI. FastAPI validates extensions and file signatures, writes files to a per-job directory, stores a job and durable events in SQLite, then returns a job ID. A separate Python worker claims jobs from the SQLite queue with a renewable lease and invokes the existing extraction scripts through a LangGraph state graph. The graph checkpoints to a local SQLite checkpointer. Job events are available through replayable server-sent events (SSE), and the UI falls back to polling status when needed. Completed workbooks, reports, JSON and hierarchy views remain in the job directory and are served through an artifact allowlist.
 
-### Frontend
-- **Framework**: React / Next.js
-- **Responsibilities**:
-  - File uploading interface (drag and drop, progress bars for multiple files).
-  - Visualization of results (interactive hierarchies, bounding box overlays).
-  - Human-in-the-loop review queues (tag review and cloud verification UI).
+```mermaid
+flowchart LR
+  U[Next.js browser] -->|multipart upload / status / SSE| A[FastAPI]
+  A --> F[(Local job files)]
+  A --> Q[(SQLite queue and events)]
+  W[Worker] --> Q
+  W --> G[LangGraph + SQLite checkpoints]
+  G --> S[12 logical extraction stages]
+  S --> M[Gemini API]
+  S --> O[OCR, OpenCV, Excel and JSON artifacts]
+  O --> F
+  A -->|allowlisted downloads| U
+```
 
-### Backend / API
-- **Framework**: FastAPI (Python)
-- **Responsibilities**:
-  - Receive files and handle authentication.
-  - Store files securely in a blob store (e.g., AWS S3).
-  - Queue tasks into a message broker (e.g., Redis / RabbitMQ / AWS SQS).
-  - Expose API endpoints for frontend polling (WebSockets/SSE) to update processing status.
+## Processing graph and stage roles
 
-### Processing Workers & Orchestration
-- **Framework**: Celery (or LangGraph / Temporal for complex DAG workflows)
-- **Responsibilities**:
-  - Consume messages from the queue and run pipeline stages independently.
-  - Perform API calls to Gemini and local Tesseract OCR operations.
+The UI presents 12 logical stages. The existing scripts are grouped into graph nodes and stage events:
 
-### Data Storage
-- **File Storage**: Object storage (AWS S3, Google Cloud Storage) for drawings, crops, and JSON context files.
-- **Database**: PostgreSQL for storing metadata (file status, parsed tags, review queue items, final deliverables).
+1. Format inspection and image preparation (`step1_format_detect.py`).
+2. Title block and revision metadata (`step2_title_block.py`).
+3. Revision cloud detection (`step2b_cloud_detection.py`).
+4. Notes extraction (`step3_notes_agent.py`).
+5. SOW symbol memory (`step4_sow_agent.py`).
+6. Tables and schedules (`step6_table_agent.py`).
+7. Full-sheet candidate extraction (`step5a_candidate_extraction.py`, forced full drawing).
+8. Full-sheet geometric association (`step5b_geometric_association.py`).
+9. Full-sheet hierarchy and hierarchy views (`step5b2_hierarchy.py`, `step9_hierarchy_deliverables.py`).
+10. Register/notes validation and duplicate resolution (`step5c_validation_engine.py`, `step5d_duplicate_resolution.py`).
+11. CEDM normalization (`step7_cedm_normalizer.py`).
+12. Confidence routing and deliverables (`step8_confidence_router.py`, coverage/comparison reports and stage visualization).
 
-## 3. Handling 500 File Uploads (Scalability & Fault Tolerance)
+After stages 1–6, the graph extracts full-sheet candidates. It fans out: the hierarchy branch always uses full-sheet candidates; the deliverable branch checks `extraction_scope` in `drawing_context.json`, running a cloud-scoped extraction for `CLOUD_ONLY` or reusing full-sheet results otherwise. The branches rejoin before validation, deduplication and normalization. Six paired eval gates check artifact and data contracts; they do not judge semantic accuracy or replace a labelled recall benchmark.
 
-### What happens if 500 files are uploaded at once?
-1. **API Gateway & Backend**: The FastAPI backend intercepts the 500 files. Instead of processing them synchronously, it uploads the files directly to Object Storage and inserts a "Pending" record into the database.
-2. **Message Queue**: For each uploaded file, a job is pushed onto a message queue (e.g., RabbitMQ, Celery Redis Queue).
-3. **Worker Pool**: A pool of autoscaling worker nodes (e.g., Kubernetes pods running the Python pipeline) pulls jobs from the queue. If there are 10 workers, 10 files are processed in parallel. The rest wait in the queue.
-4. **Rate Limiting (External APIs)**: The pipeline relies heavily on the Gemini API. A crucial failure point is hitting the API rate limit.
-   - *Solution*: Workers must implement exponential backoff and retry logic. Alternatively, a centralized token bucket system should regulate calls to Gemini to ensure we never exceed quotas.
-5. **State Management**: Using LangGraph or Temporal ensures that if a worker crashes halfway through a drawing (e.g., during Step 5A patches), the job can be restarted from the exact failure point without re-running Step 1-4.
+## Why these components
 
-### What breaks and how we mitigate it?
-- **Memory/Disk Overload on Single Server**: Processing 500 high-res P&IDs locally will crash due to out-of-memory errors or disk space exhaustion. *Fix*: Decouple processing into stateless scalable workers, utilizing remote blob storage.
-- **API Rate Limits (Gemini HTTP 429)**: Flooding Gemini with SAHI patches for 500 files simultaneously will immediately result in rate limit blocks. *Fix*: Implement strict concurrency limits for API calls across the worker cluster.
-- **Tesseract Bottlenecks**: Heavy local OCR processing per patch will consume high CPU. *Fix*: Scale out the number of worker nodes dynamically based on queue depth.
-- **Web Timeout**: Keeping HTTP connections open for the duration of a 10-minute extraction will result in timeouts. *Fix*: The upload API should return an immediate `202 Accepted` with a job ID, allowing the frontend to poll for progress or subscribe via WebSockets.
+- **Gemini** handles image understanding and structured text extraction where vision is useful. OCR, OpenCV, workbook parsing, geometry, validation and output formatting remain deterministic or local where practical. `CDCI_MODEL_*` environment variables route task-specific model defaults; stage events record the selected route.
+- **LangGraph** represents the explicit stage dependencies, conditional scope branch, shared workflow state and checkpointing. This bounded workflow does not use an open-ended autonomous agent loop.
+- **FastAPI + Next.js** provide a small upload/status/result interface with useful separation between request handling and long-running processing.
+- **SQLite + local files** make the demo self-contained and restart-friendly on one machine. SQLite `BEGIN IMMEDIATE`, leases, fencing tokens, idempotency keys, and atomic status/event updates protect basic queue operations. SQLite is not a distributed queue.
+- **Observability** currently includes durable job/stage events, JSONL event files, stage stdout/stderr logs, queue metrics and a SQLite Gemini usage ledger with optional MongoDB mirroring. The code has optional Langfuse and OTLP hooks, but stages run as subprocesses and the worker's in-process Gemini instrumentation does not automatically cross that process boundary. `observation()` is not wired around the graph stages. Therefore do not describe the current application as having verified end-to-end distributed traces. Langfuse/OTLP require their packages, credentials/endpoints and an external service; none is required for the local demo.
 
-## 4. Pipeline Orchestration (LangGraph vs. Agno)
-For converting the sequential Python scripts into a robust backend workflow:
-- **LangGraph is highly recommended.** The pipeline is essentially a Directed Acyclic Graph (DAG) passing a shared state (`drawing_context.json`). LangGraph natively supports explicit state transitions, conditional branching (like deciding between Full Drawing vs. Cloud Scoped based on step2), and pausing for human-in-the-loop (e.g., Step 2c human cloud review).
-- **Agno (Phidata)** is better suited for autonomous AI assistants making free-form tool choices. Our P&ID pipeline requires a rigid, deterministic, high-throughput data processing flow, not an open-ended assistant.
+## Routing, retries, state and errors
+
+The worker passes `GEMINI_KEY` (or supported Google/Gemini aliases) into child stage processes and normalizes provider environment names. Keys are not placed in graph state, queue payloads, browser code, or stage command arguments. The UI does not send an API key. Local shared-key auth exists on the API for non-browser clients, but the local browser demo expects auth disabled; a deployed authenticated UI needs a server-side session/BFF.
+
+Each stage runs in a subprocess with a two-hour outer timeout. New Google GenAI clients use one SDK attempt and a configurable 120-second HTTP timeout (`CDCI_GEMINI_TIMEOUT_MS`); the stage runner retries once for timeouts or recognized transient provider errors, and the worker has bounded whole-job retries with a renewable queue lease. LangGraph checkpoints use the job ID as thread ID. Stage failures are recorded in the job message and worker logs; the UI displays the job failure. Token counts and estimated cost are recorded only when usage metadata is captured, and cost is unknown unless rates are configured. The existing usage hooks are not a complete per-stage ledger for this subprocess architecture.
+
+Artifacts are written to each job's private local workspace. The API exposes only named allowlisted outputs after completion; it checks the resolved file remains directly inside that workspace. Uploads have size limits, extension/signature validation, and optional ClamAV scanning. API health is a liveness check, not a Gemini, worker, MongoDB, or tracing readiness check.
+
+## Scale-up path and trade-offs
+
+For multiple hosts/users, retain the explicit graph and stage contracts but move job/checkpoint state to PostgreSQL, queue work with Redis/SQS, store large inputs and outputs in object storage, and run isolated workers with concurrency/rate limits for Gemini. Add OIDC-backed sessions, tenant ownership checks on every job and artifact operation, signed downloads, secret management, retention policies, backup/recovery, dead-letter handling and distributed quotas. Propagate OpenTelemetry context across worker and subprocess boundaries, instrument provider calls at the point they occur, and verify exports against real OTLP/Langfuse services before claiming tracing. Add labelled drawing benchmarks to measure recall and critical misses.
+
+The current design favors a low-cost demo that a recruiter can run locally. Its limits are single-host SQLite, local disk, one worker process by default, optional rather than verified external observability, model availability/quota dependence, OCR executable setup, and no production identity/tenant boundary. Explain the scale-up items as future work; they are not implemented features.

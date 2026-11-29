@@ -7,7 +7,7 @@ from pathlib import Path
 
 # ── Gemini API ──────────────────────────────────────────────────────
 # Text/Vision model for OCR and structured detection
-GEMINI_MODEL          = "gemini-2.5-pro"
+GEMINI_MODEL          = "gemini-3.1-pro-preview"
 GEMINI_DELAY_SEC      = 3.0          # seconds between API calls
 GEMINI_MAX_RETRIES    = 2
 GEMINI_THINKING_TOKENS= 1024         # cap thinking to prevent empty responses

@@ -19,11 +19,10 @@ Terminal 3 — frontend:
 cd web
 npm install
 $env:NEXT_PUBLIC_API_URL = "http://127.0.0.1:8000"
-$env:NEXT_PUBLIC_CDCI_API_KEY = "YOUR_CDCI_API_KEY"
 npm run dev
 \`\`\`
 
-Set GEMINI_KEY and optional CDCI_API_KEY in root .env. Set CDCI_AUTH_REQUIRED=true to fail closed if the API key is absent. The API key is sent in X-API-Key headers.
+Set GEMINI_KEY in the root .env. Local UI use expects CDCI_AUTH_REQUIRED=false (the default). The UI does not accept or expose an API key. Do not put a privileged key in a NEXT_PUBLIC_* variable; deployments that require authentication need a server-side session/BFF integration.
 
 ## Endpoints
 - POST /api/jobs — queue upload; accepts Idempotency-Key.

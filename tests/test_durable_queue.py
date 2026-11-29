@@ -1,7 +1,36 @@
 import json
+import sqlite3
 from datetime import datetime, timedelta, timezone
 import pytest
 from api.store import JobStore, LeaseLost
+
+def test_legacy_jobs_database_is_migrated_before_claim(tmp_path):
+    database=tmp_path/"jobs.sqlite3"
+    with sqlite3.connect(database) as db:
+        db.execute("""CREATE TABLE jobs(
+            job_id TEXT PRIMARY KEY,status TEXT NOT NULL,workspace TEXT NOT NULL,
+            input_name TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,
+            payload TEXT NOT NULL)""")
+    store=JobStore(database)
+    ws=tmp_path/"legacy";ws.mkdir()
+    store.create("legacy-job",ws,"drawing.png")
+    item=store.claim_next("worker",90)
+    assert item and item["job_id"]=="legacy-job" and item["attempts"]==1
+
+def test_worker_can_start_and_finish_a_queued_job(tmp_path,monkeypatch):
+    from api.worker import run_once,WORKER_ID
+    monkeypatch.setenv("CDCI_WORKER_LEASE_SECONDS","90")
+    workspace=tmp_path/"worker-job";workspace.mkdir()
+    (workspace/"worker_payload.json").write_text(json.dumps({"job_id":"worker-job","workspace":str(workspace)}))
+    store=JobStore(tmp_path/"jobs.sqlite3")
+    store.create("worker-job",workspace,"drawing.png")
+    class Graph:
+        def invoke(self,state,config):
+            return {"pair_evals":[],"extraction_scope":"FULL_DRAWING"}
+    assert run_once(store,Graph()) is True
+    job=store.get("worker-job")
+    assert job["status"]=="completed"
+    assert any(e["event"]=="job.started" for e in job["events"])
 
 def test_claim_queued_job_is_atomic_and_leased(tmp_path):
     store=JobStore(tmp_path/"jobs.sqlite3"); ws=tmp_path/"job"; ws.mkdir()

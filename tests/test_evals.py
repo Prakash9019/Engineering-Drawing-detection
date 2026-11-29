@@ -57,7 +57,26 @@ def test_model_routing_preserves_operator_override():
     route = apply_model_routing(env, "7_full_sheet_candidates")
 
     assert route["model"] == "gemini-2.5-flash"
-    assert env["CDCI_MODEL_CLASSIFY"] == "gemini-2.5-flash-lite"
+    assert env["CDCI_MODEL_CLASSIFY"] == "gemini-3.5-flash-lite"
+
+
+def test_stage_subprocesses_use_utf8_on_windows(tmp_path, monkeypatch):
+    import api.workflow as workflow
+    observed = {}
+    monkeypatch.setenv("GEMINI_KEY", "test-key")
+    monkeypatch.setattr(workflow, "_event", lambda *args, **kwargs: None)
+
+    def fake_run(command, **kwargs):
+        observed.update(kwargs["env"])
+        return type("Completed", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+
+    monkeypatch.setattr(workflow.subprocess, "run", fake_run)
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    workflow._run({"job_id": "utf8", "workspace": str(workspace)},
+                  "1_format_detection", "stages/step1_format_detect.py", [])
+
+    assert observed["PYTHONUTF8"] == "1"
 
 
 def test_job_store_round_trip_and_events(tmp_path):
@@ -86,3 +105,23 @@ def test_langgraph_contains_conditional_scope_branch_and_join():
     assert "hierarchy_validate_dedup" in nodes
     assert "cloud_scope_extract_geometry" in mermaid
     assert "reuse_full_sheet" in mermaid
+
+
+def test_artifact_producing_setup_stages_write_to_the_job_workspace(tmp_path, monkeypatch):
+    import api.workflow as workflow
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    calls = []
+    monkeypatch.setattr(workflow, "_step", lambda state, label, script, args, required=None:
+                    calls.append((label, args)))
+    monkeypatch.setattr(workflow, "_eval", lambda state, eval_id: [])
+    state = {"job_id": "paths", "workspace": str(workspace), "drawing_path": "drawing.jpg",
+             "register_path": "register.xlsx", "sow_path": "sow.xlsx"}
+
+    workflow._pair_01(state)
+    workflow._pair_02(state)
+    workflow._pair_03(state)
+
+    for label, args in calls:
+        if label in {"2_title_revision", "4_notes_context", "6_table_extraction"}:
+            assert args[args.index("--out") + 1] == str(workspace)
