@@ -49,17 +49,19 @@ def run_once(store:JobStore,graph:Any)->bool:
   guard.assert_owned()
   artifacts=sorted(p.name for p in workspace.iterdir() if p.is_file() and p.name!="worker_payload.json")
   store.finish(job_id,WORKER_ID,"completed",lease_token=token,message="Workflow completed",
-   pair_evals=result.get("pair_evals",[]),artifacts=artifacts,extraction_scope=result.get("extraction_scope"))
-  if not store.event_if_owned(job_id,WORKER_ID,token,"job.completed",worker_id=WORKER_ID,artifact_count=len(artifacts),lease_token=token):
-   LOG.warning("Completion event rejected by stale lease fence for %s",job_id)
+   pair_evals=result.get("pair_evals",[]),artifacts=artifacts,extraction_scope=result.get("extraction_scope"),
+   _terminal_event="job.completed",
+   _terminal_fields={"worker_id":WORKER_ID,"artifact_count":len(artifacts),"lease_token":token})
  except LeaseLost:LOG.warning("Stale worker abandoning job %s",job_id)
  except Exception as exc:
   LOG.exception("Job %s failed",job_id)
   try:
    guard.assert_owned();retrying=item["attempts"]<int(os.getenv("CDCI_JOB_MAX_ATTEMPTS","2"))
-   store.finish(job_id,WORKER_ID,"queued" if retrying else "failed",lease_token=token,message=str(exc),retrying=retrying)
-   store.event(job_id,"job.retry_queued" if retrying else "job.failed",attempt=item["attempts"],
-    error_type=type(exc).__name__,error=str(exc),lease_token=token)
+   terminal="job.retry_queued" if retrying else "job.failed"
+   store.finish(job_id,WORKER_ID,"queued" if retrying else "failed",lease_token=token,
+    message=str(exc),retrying=retrying,_terminal_event=terminal,
+    _terminal_fields={"attempt":item["attempts"],"error_type":type(exc).__name__,
+                      "error":str(exc),"lease_token":token})
   except LeaseLost:LOG.warning("Lease lost while handling failure for %s",job_id)
  finally:
   guard.close()
