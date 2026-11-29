@@ -70,3 +70,15 @@ def test_expired_owner_cannot_emit_fenced_event_or_finish(tmp_path):
     assert not store.event_if_owned("expiry","worker",item["lease_token"],"job.completed")
     with pytest.raises(LeaseLost):
         store.finish("expiry","worker","completed",lease_token=item["lease_token"])
+
+def test_terminal_event_is_committed_atomically_with_finish(tmp_path):
+    store=JobStore(tmp_path/"jobs.sqlite3");ws=tmp_path/"job";ws.mkdir()
+    store.create("terminal",ws,"drawing.pdf")
+    item=store.claim_next("worker-1",90)
+    store.finish("terminal","worker-1","completed",lease_token=item["lease_token"],
+        message="done",_terminal_event="job.completed",_terminal_fields={"artifact_count":2})
+    job=store.get("terminal")
+    assert job["status"]=="completed"
+    terminal=[event for event in job["events"] if event["event"]=="job.completed"]
+    assert len(terminal)==1 and terminal[0]["artifact_count"]==2
+    assert store.claim_next("worker-2",90) is None
