@@ -25,6 +25,13 @@ jobs:
         run: python -m compileall -q api stages core
       - name: Run tests
         run: python -m pytest -q
+      - name: Validate PowerShell runbook syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/run_pipeline.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
 
   frontend:
     runs-on: ubuntu-latest
