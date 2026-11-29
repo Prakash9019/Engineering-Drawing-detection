@@ -20,16 +20,8 @@ if (-not ($env:GEMINI_KEY -or $env:GOOGLE_API_KEY -or $env:GEMINI_API_KEY)) {
 }
 $Out = [System.IO.Path]::GetFullPath($Output)
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
-$env:CDCI_WORKER_ID = ""
-$env:CDCI_LEASE_TOKEN = ""
-$Steps = @(
-  @{Name="format/title"; Script="stages/step1_format_detect.py"; Required=@("drawing_context.json")},
-  @{Name="title block"; Script="stages/step2_title_block.py"; Required=@("title_block_context.json")},
-  @{Name="cloud detection"; Script="stages/step2b_cloud_detection.py"; Required=@("outer_clouds_v2.json")},
-  @{Name="notes"; Script="stages/step3_notes_agent.py"; Required=@("notes_context.json")},
-  @{Name="SOW memory"; Script="stages/step4_sow_agent.py"; Required=@("sow_symbol_memory.json")},
-  @{Name="table extraction"; Script="stages/step6_table_agent.py"; Required=@("tables_context.json")}
-)
+Remove-Item Env:CDCI_WORKER_ID -ErrorAction SilentlyContinue
+Remove-Item Env:CDCI_LEASE_TOKEN -ErrorAction SilentlyContinue
 function Invoke-Step([string]$Name,[string]$Script,[string[]]$Arguments,[string[]]$Required) {
   $Missing = @($Required | Where-Object { -not (Test-Path (Join-Path $Out $_) -PathType Leaf) })
   if ($Resume -and -not $Force -and $Missing.Count -eq 0) {
@@ -66,7 +58,7 @@ Copy-Item (Join-Path $Out "step5b_associations.json") (Join-Path $Out "step5b_as
 Invoke-Step "Hierarchy graph" "stages/step5b2_hierarchy.py" @("--associations",(Join-Path $Out "step5b_associations_full.json"),"--image",$Drawing,"--context",(Join-Path $Out "drawing_context.json"),"--out",$Out) @("step5b2_hierarchy.json")
 Copy-Item (Join-Path $Out "step5b2_hierarchy.json") (Join-Path $Out "step5b2_hierarchy_full.json") -Force
 Invoke-Step "Hierarchy deliverables" "stages/step9_hierarchy_deliverables.py" @("--hierarchy",(Join-Path $Out "step5b2_hierarchy_full.json"),"--context",(Join-Path $Out "drawing_context.json"),"--out",$Out) @("final_hierarchy.xlsx","hierarchy_viewer.html","hierarchy_graph.html")
-Invoke-Step "Validation" "stages/step5c_validation_engine.py" @("--associations",(Join-Path $Out "step5b_associations_full.json"),"--register",$Register,"--notes",(Join-Path $Out "notes_context.json"),"--out",$Out) @("step5c_validated.json")
+Invoke-Step "Validation" "stages/step5c_validation_engine.py" @("--associations",(Join-Path $Out "step5b_associations_full.json"),"--register",$Register,"--notes",(Join-Path $Out "notes_context.json"),"--context",(Join-Path $Out "drawing_context.json"),"--out",$Out) @("step5c_validated.json")
 Invoke-Step "Deduplication" "stages/step5d_duplicate_resolution.py" @("--validated",(Join-Path $Out "step5c_validated.json"),"--out",$Out) @("step5d_deduped.json","step5_final_output.json")
 Invoke-Step "CEDM normalization" "stages/step7_cedm_normalizer.py" @("--final",(Join-Path $Out "step5_final_output.json"),"--context",(Join-Path $Out "drawing_context.json"),"--out",$Out,"--project","CDCI","--hierarchy",(Join-Path $Out "step5b2_hierarchy_full.json")) @("step7_cedm_output.json")
 Invoke-Step "Confidence routing" "stages/step8_confidence_router.py" @("--cedm",(Join-Path $Out "step7_cedm_output.json"),"--context",(Join-Path $Out "drawing_context.json"),"--out",$Out) @("final_tags.xlsx","human_review_queue.json","audit_log.json")
