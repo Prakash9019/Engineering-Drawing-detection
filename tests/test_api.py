@@ -90,3 +90,20 @@ def test_sse_replays_durable_events(monkeypatch,tmp_path):
     app_module.STORE.update("sse-job",status="completed")
     r=TestClient(app_module.app).get("/api/jobs/sse-job/events",headers={"Last-Event-ID":"0"})
     assert r.status_code==200 and "test.event" in r.text
+
+def test_batch_upload_enqueues_independent_jobs(monkeypatch,tmp_path):
+    setup_api(tmp_path,monkeypatch)
+    register=make_workbook()
+    monkeypatch.setattr(app_module,"ROOT",tmp_path)
+    import shutil
+    shutil.copy(register,tmp_path/"ANNEXURE-4_4224-MGDV-6-50-2004-001-C.xlsx")
+    shutil.copy(register,tmp_path/"ANNEXURE-2_CDC-SYMBOLS_USED_AND_NOT_USED.xlsx")
+    client=TestClient(app_module.app)
+    response=client.post("/api/jobs/batch",files=[
+      ("drawings",("one.png",io.BytesIO(png_bytes()),"image/png")),
+      ("drawings",("two.png",io.BytesIO(png_bytes()),"image/png"))
+    ])
+    assert response.status_code==202,response.text
+    payload=response.json()
+    assert payload["count"]==2 and len({item["job_id"] for item in payload["jobs"]})==2
+    assert all(app_module.STORE.get(item["job_id"])["status"]=="queued" for item in payload["jobs"])
