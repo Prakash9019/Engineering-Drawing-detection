@@ -131,15 +131,16 @@ class JobStore:
             if lease_token is not None and int(row["lease_token"])!=lease_token:
                 raise LeaseLost(f"Worker {worker_id} supplied a stale lease token for job {job_id}")
             token=int(row["lease_token"])
+            terminal_event=fields.pop("_terminal_event",None)
+            terminal_fields=fields.pop("_terminal_fields",{})
             payload=json.loads(row["payload"]); payload.update(fields)
             now=utcnow()
             cur=db.execute("""UPDATE jobs SET status=?,payload=?,lease_owner=NULL,lease_until=NULL,updated_at=?
               WHERE job_id=? AND lease_owner=? AND lease_token=? AND lease_until>?""",
               (status,json.dumps(payload,default=str),now,job_id,worker_id,token,now))
             if cur.rowcount!=1:raise LeaseLost(f"Lease fence rejected job {job_id}")
-            terminal_event = fields.pop("_terminal_event", None)
             if terminal_event:
-                record={"event":terminal_event,"timestamp":now,**fields.pop("_terminal_fields",{})}
+                record={"event":terminal_event,"timestamp":now,**terminal_fields}
                 db.execute("INSERT INTO job_events(job_id,created_at,payload) VALUES(?,?,?)",
                     (job_id,now,json.dumps(record,default=str)))
     def queue_stats(self):
