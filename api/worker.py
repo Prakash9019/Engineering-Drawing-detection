@@ -39,6 +39,10 @@ def run_once(store:JobStore,graph:Any)->bool:
   payload=workspace/"worker_payload.json"
   if not payload.is_file():raise FileNotFoundError("Worker payload missing")
   state=json.loads(payload.read_text(encoding="utf-8"))
+  # The workflow runs in this process; its stage runner and nested extraction
+  # subprocesses inherit this lease identity to fence every persisted event.
+  os.environ["CDCI_WORKER_ID"]=WORKER_ID
+  os.environ["CDCI_LEASE_TOKEN"]=str(token)
   store.event_if_owned(job_id,WORKER_ID,token,"job.started",worker_id=WORKER_ID,attempt=item["attempts"])
   guard.assert_owned()
   result=graph.invoke(state,config={"configurable":{"thread_id":job_id},"recursion_limit":40})
