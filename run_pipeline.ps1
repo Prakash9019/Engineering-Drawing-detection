@@ -48,9 +48,9 @@ function Invoke-Step([string]$Name,[string]$Script,[string[]]$Arguments,[string[
 Invoke-Step "Format detection" "stages/step1_format_detect.py" @($Drawing,"--out",$Out) @("drawing_context.json")
 Invoke-Step "Title and revision" "stages/step2_title_block.py" @("--context",(Join-Path $Out "drawing_context.json")) @("title_block_context.json")
 Invoke-Step "Revision clouds" "stages/step2b_cloud_detection.py" @($Drawing,"--out",$Out) @("outer_clouds_v2.json")
-Invoke-Step "Notes" "stages/step3_notes_agent.py" @("--context",(Join-Path $Out "drawing_context.json")) @("notes_context.json")
+Invoke-Step "Notes" "stages/step3_notes_agent.py" @("--context",(Join-Path $Out "drawing_context.json"),"--out",$Out) @("notes_context.json","rules_prompt_block.txt")
 Invoke-Step "SOW memory" "stages/step4_sow_agent.py" @("build","--excel",$Sow,"--out",$Out,"--skip-vision","--context",(Join-Path $Out "drawing_context.json")) @("sow_symbol_memory.json")
-Invoke-Step "Table extraction" "stages/step6_table_agent.py" @("--context",(Join-Path $Out "drawing_context.json"),"--out",$Out) @("tables_context.json")
+Invoke-Step "Table extraction" "stages/step6_table_agent.py" @("--context",(Join-Path $Out "drawing_context.json"),"--out",$Out,"--rules",(Join-Path $Out "rules_prompt_block.txt")) @("tables_context.json","master_tags.json")
 Invoke-Step "Candidates" "stages/step5a_candidate_extraction.py" @("--context",(Join-Path $Out "drawing_context.json"),"--workers",$Workers,"--out",$Out,"--sow",(Join-Path $Out "sow_symbol_memory.json"),"--rules",(Join-Path $Out "rules_prompt_block.txt"),"--force-full-drawing") @("step5a_candidates.json")
 Copy-Item (Join-Path $Out "step5a_candidates.json") (Join-Path $Out "step5a_candidates_full.json") -Force
 Invoke-Step "Geometry" "stages/step5b_geometric_association.py" @("--candidates",(Join-Path $Out "step5a_candidates_full.json"),"--image",$Drawing,"--out",$Out) @("step5b_associations.json")
