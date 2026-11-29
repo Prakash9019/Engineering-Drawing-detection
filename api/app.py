@@ -192,3 +192,12 @@ def review(job_id:str,body:ReviewDecision,principal:str=Depends(require_api_key)
  except KeyError:raise HTTPException(404,"Job or review item not found")
  except FileNotFoundError as exc:raise HTTPException(409,str(exc))
  except ValueError as exc:raise HTTPException(422,str(exc))
+@app.get("/api/jobs/{job_id}/usage")
+def get_job_usage(job_id:str,principal:str=Depends(require_api_key)):
+ _resolve_job(job_id,principal)
+ from api.usage_store import usage_summary
+ return {"job_id":job_id,**usage_summary(job_id)}
+@app.get("/api/usage")
+def get_total_usage(principal:str=Depends(require_api_key)):
+ from api.usage_store import usage_summary
+ return usage_summary()

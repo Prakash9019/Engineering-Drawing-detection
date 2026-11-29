@@ -74,6 +74,15 @@ class GeminiClient:
                     config=cfg,
                 )
 
+                if hasattr(response, "usage_metadata") and response.usage_metadata:
+                    try:
+                        from api.telemetry import record_gemini_usage
+                        stg = os.environ.get("CDCI_CURRENT_STAGE", "gemini")
+                        jid = os.environ.get("CDCI_CURRENT_JOB_ID", "unassigned")
+                        record_gemini_usage(job_id=jid, stage=stg, model=self.model, usage=response.usage_metadata)
+                    except Exception:
+                        pass
+
                 # Extract text from response parts
                 raw = ""
                 if (response.candidates and

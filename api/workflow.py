@@ -75,6 +75,8 @@ def _run(state: WorkflowState, stage: str, script: str, args: list[str],
     env["GOOGLE_API_KEY"] = api_key
     env["GEMINI_API_KEY"] = api_key
     env["GEMINI_KEY"] = api_key
+    env["CDCI_CURRENT_STAGE"] = stage
+    env["CDCI_CURRENT_JOB_ID"] = state.get("job_id", "")
     route = apply_model_routing(env, stage)
     safe_command = list(command)
     if "--api-key" in safe_command:

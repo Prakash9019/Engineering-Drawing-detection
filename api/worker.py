@@ -70,6 +70,10 @@ def run_once(store:JobStore,graph:Any)->bool:
  return True
 def main():
  logging.basicConfig(level=os.getenv("LOG_LEVEL","INFO"))
+ try:
+  from api.telemetry import configure_telemetry,instrument_genai
+  configure_telemetry();instrument_genai()
+ except Exception:pass
  store=JobStore(RUNTIME/"jobs.sqlite3");graph,connection=_build_graph()
  poll=float(os.getenv("CDCI_WORKER_POLL_SECONDS","2"));LOG.warning("Worker %s started",WORKER_ID)
  try:

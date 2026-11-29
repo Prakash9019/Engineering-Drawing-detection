@@ -14,6 +14,7 @@ def setup_api(tmp_path,monkeypatch):
     monkeypatch.setenv("CDCI_AUTH_REQUIRED","false")
     monkeypatch.setenv("CDCI_ENV","test")
     monkeypatch.setenv("CDCI_AUTH_MODE","local")
+    monkeypatch.setenv("CDCI_RUNTIME_DIR",str(tmp_path))
 
 def png_bytes():
     from PIL import Image
@@ -128,3 +129,20 @@ def test_batch_rewinds_shared_register_and_sow_uploads(monkeypatch,tmp_path):
         body=__import__("json").loads(payload.read_text(encoding="utf-8"))
         assert Path(body["register_path"]).stat().st_size>0
         assert Path(body["sow_path"]).stat().st_size>0
+
+
+def test_usage_endpoints(monkeypatch,tmp_path):
+    setup_api(tmp_path,monkeypatch)
+    from api.telemetry import record_gemini_usage
+    from types import SimpleNamespace
+    record_gemini_usage(job_id="job-u1",stage="step1",model="gemini-2.5-flash",
+                        usage=SimpleNamespace(prompt_token_count=100,candidates_token_count=50,total_token_count=150))
+    app_module.STORE.create("job-u1",tmp_path/"u1","test.png",owner_id="local-demo")
+    client=TestClient(app_module.app)
+    res=client.get("/api/jobs/job-u1/usage")
+    assert res.status_code==200
+    assert res.json()["input_tokens"]==100
+    assert res.json()["output_tokens"]==50
+    all_res=client.get("/api/usage")
+    assert all_res.status_code==200
+    assert all_res.json()["total_tokens"]>=150

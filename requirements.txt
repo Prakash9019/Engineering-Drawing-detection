@@ -14,3 +14,4 @@ python-multipart>=0.0.9
 pydantic>=2.8.0
 pytest>=8.0.0
 python-dotenv>=1.0.0
+pymongo>=4.6.0

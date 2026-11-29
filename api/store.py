@@ -53,7 +53,13 @@ class JobStore:
                      idempotency_key,now,owner_id,tenant_id))
         if existing: return self.get(existing),False
         self.event(job_id,"job.queued",input_name=input_name)
-        return self.get(job_id),True
+        res=self.get(job_id)
+        try:
+            from api.mongodb import get_mongo_metadata
+            m=get_mongo_metadata()
+            if m and res:m.upsert_job(res)
+        except Exception:pass
+        return res,True
     def update(self,job_id:str,status:str|None=None,**fields):
         with self._connect() as db:
             row=db.execute("SELECT payload,status FROM jobs WHERE job_id=?",(job_id,)).fetchone()
@@ -61,11 +67,23 @@ class JobStore:
             payload=json.loads(row["payload"]); payload.update(fields)
             db.execute("UPDATE jobs SET status=?,payload=?,updated_at=? WHERE job_id=?",
                 (status or row["status"],json.dumps(payload,default=str),utcnow(),job_id))
+        try:
+            from api.mongodb import get_mongo_metadata
+            m=get_mongo_metadata()
+            if m:
+                ujob=self.get(job_id)
+                if ujob:m.upsert_job(ujob)
+        except Exception:pass
     def event(self,job_id:str,event:str,**fields):
         record={"event":event,"timestamp":utcnow(),**fields}
         with self._connect() as db:
             db.execute("INSERT INTO job_events(job_id,created_at,payload) VALUES(?,?,?)",
                 (job_id,record["timestamp"],json.dumps(record,default=str)))
+        try:
+            from api.mongodb import get_mongo_metadata
+            m=get_mongo_metadata()
+            if m:m.append_event(job_id,event,**fields)
+        except Exception:pass
         return record
     def event_if_owned(self,job_id:str,worker_id:str,lease_token:int,event:str,**fields):
         record={"event":event,"timestamp":utcnow(),**fields}
@@ -76,6 +94,11 @@ class JobStore:
             if not exists:return False
             db.execute("INSERT INTO job_events(job_id,created_at,payload) VALUES(?,?,?)",
                 (job_id,record["timestamp"],json.dumps(record,default=str)))
+        try:
+            from api.mongodb import get_mongo_metadata
+            m=get_mongo_metadata()
+            if m:m.append_event(job_id,event,**fields)
+        except Exception:pass
         return True
     def events_after(self,job_id:str,event_id:int=0,limit:int=250):
         with self._connect() as db:
@@ -143,6 +166,14 @@ class JobStore:
                 record={"event":terminal_event,"timestamp":now,**terminal_fields}
                 db.execute("INSERT INTO job_events(job_id,created_at,payload) VALUES(?,?,?)",
                     (job_id,now,json.dumps(record,default=str)))
+        try:
+            from api.mongodb import get_mongo_metadata
+            m=get_mongo_metadata()
+            if m:
+                fjob=self.get(job_id)
+                if fjob:m.upsert_job(fjob)
+                if terminal_event:m.append_event(job_id,terminal_event,**terminal_fields)
+        except Exception:pass
     def queue_stats(self):
         now=datetime.now(timezone.utc).timestamp()
         with self._connect() as db:
