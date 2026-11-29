@@ -107,3 +107,24 @@ def test_batch_upload_enqueues_independent_jobs(monkeypatch,tmp_path):
     payload=response.json()
     assert payload["count"]==2 and len({item["job_id"] for item in payload["jobs"]})==2
     assert all(app_module.STORE.get(item["job_id"])["status"]=="queued" for item in payload["jobs"])
+
+def test_batch_rewinds_shared_register_and_sow_uploads(monkeypatch,tmp_path):
+    setup_api(tmp_path,monkeypatch)
+    monkeypatch.setattr(app_module,"ROOT",tmp_path)
+    client=TestClient(app_module.app)
+    import io as _io
+    register=make_workbook().read_bytes()
+    sow=make_workbook().read_bytes()
+    response=client.post("/api/jobs/batch",files=[
+      ("drawings",("one.png",io.BytesIO(png_bytes()),"image/png")),
+      ("drawings",("two.png",io.BytesIO(png_bytes()),"image/png")),
+      ("register",("register.xlsx",_io.BytesIO(register),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
+      ("sow",("sow.xlsx",_io.BytesIO(sow),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    ])
+    assert response.status_code==202,response.text
+    for item in response.json()["jobs"]:
+        job=app_module.STORE.get(item["job_id"])
+        payload=Path(job["workspace"])/"worker_payload.json"
+        body=__import__("json").loads(payload.read_text(encoding="utf-8"))
+        assert Path(body["register_path"]).stat().st_size>0
+        assert Path(body["sow_path"]).stat().st_size>0
