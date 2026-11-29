@@ -41,6 +41,7 @@ export default function Home(){
  const [workers,setWorkers]=useState("1"),[job,setJob]=useState<Job|null>(null);
  const [insights,setInsights]=useState<StageInsight[]>([]);
  const [submitting,setSubmitting]=useState(false),[error,setError]=useState(""),[dragging,setDragging]=useState(false);
+ const [approving,setApproving]=useState(false);
  const events=job?.events||[];
  const evaluations=useMemo(()=>{
   const seen=new Map<string,{eval_id:string;status:string;model_calls:number}>();
@@ -91,6 +92,36 @@ export default function Home(){
   }catch(ex){setError(ex instanceof Error?ex.message:"Unexpected API error.");}
   finally{setSubmitting(false);}
  }
+ async function quickApproveClouds(){
+  if(!job?.job_id)return;
+  setApproving(true);setError("");
+  try{
+   const resData=await apiFetch("/api/jobs/"+job.job_id+"/cloud-review/data");
+   if(!resData.ok)throw new Error("Could not fetch detected cloud review data.");
+   const data=await resData.json();
+   const payload={
+    clouds:(data.clouds||[]).map((c:any)=>({
+     id:c.id,source:c.source,status:c.status||"approved",confidence:c.confidence,
+     polygon_display:c.polygon,polygon_img:c.polygonImg||null,polygon_json:c.polygonJson||null,
+    })),
+    deleted_ids:[],
+    edit_summary:{original_count:data.clouds?.length||0,approved:data.clouds?.length||0,deleted:0,added:0,modified:0,merged:0},
+   };
+   const res=await apiFetch("/api/jobs/"+job.job_id+"/cloud-review",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),
+   });
+   if(!res.ok){
+    const err=await res.json();
+    throw new Error(err.detail||"Approval failed.");
+   }
+   const updated=await apiFetch("/api/jobs/"+job.job_id);
+   if(updated.ok)setJob(await updated.json());
+  }catch(err:any){
+   setError(err?.message||"Failed to approve revision clouds.");
+  }finally{
+   setApproving(false);
+  }
+ }
  function picker(setter:(file:File|null)=>void){return(e:ChangeEvent<HTMLInputElement>)=>setter(e.target.files?.[0]||null);}
  const done=STAGES.filter((_,i)=>stageStatus(i,events,job?.status||"queued")==="done").length;
  const progress=Math.round(done/STAGES.length*100);
@@ -131,7 +162,7 @@ export default function Home(){
      <div className="job-state"><span className={"state-pill "+job.status}>{job.status}</span><span>{job.payload?.extraction_scope||"Scope pending"}</span></div>
      <div className="job-id">RUN ID <code>{job.job_id}</code></div><div className="job-message">{job.payload?.message||"Waiting for worker."}</div>
      {job.status==="failed"&&<div className="error-box">{job.payload?.message}</div>}
-     {job.status==="awaiting_cloud_review"&&<div className="cloud-review-card"><h3>Step 2C · review revision clouds</h3><p>Inspect the detected revision clouds on the drawing. Edit, add, merge or remove them as needed, then select <strong>Done → Save &amp; Exit</strong>. The worker resumes automatically.</p><a className="secondary-button" target="_blank" rel="noreferrer" href={API+"/api/jobs/"+job.job_id+"/cloud-review"}>Open full-size cloud editor ↗</a><iframe title="Revision cloud editor" src={API+"/api/jobs/"+job.job_id+"/cloud-review"}/><small>Keep this page open while you work; it detects the approval and continues the pipeline.</small></div>}
+     {job.status==="awaiting_cloud_review"&&<div className="cloud-review-card"><h3>Step 2C · review revision clouds</h3><p>Inspect the detected revision clouds on the drawing. You can edit them in the editor below and select <strong>Done → Save &amp; Exit</strong>, or click <strong>Quick Approve &amp; Resume Pipeline</strong> to accept all detected clouds immediately.</p><div style={{display:"flex",gap:"12px",marginBottom:"12px",flexWrap:"wrap"}}><button className="primary-button" type="button" onClick={quickApproveClouds} disabled={approving} style={{margin:0}}>{approving?"Approving clouds…":"✓ Quick Approve & Resume Pipeline"} <span>➔</span></button><a className="secondary-button" target="_blank" rel="noreferrer" href={API+"/api/jobs/"+job.job_id+"/cloud-review"}>Open full-size cloud editor ↗</a></div><iframe title="Revision cloud editor" src={API+"/api/jobs/"+job.job_id+"/cloud-review"}/><small>Keep this page open while you work; it detects the approval and continues the pipeline.</small></div>}
      {job.status==="completed"&&<><div className="result-visuals"><h3>Visual verification</h3><p>These are generated pipeline artifacts, not decorative previews: approved cloud scope and the final deduplicated tag overlay.</p><div className="visual-grid"><figure><img src={artifactUrl("overlay_approved.jpg")} alt="Approved revision-cloud overlay"/><figcaption>Approved revision-cloud scope</figcaption></figure><figure><img src={artifactUrl("stages/dup_filtered_overview.jpg")} alt="Final detected engineering tags"/><figcaption>Final detected tags</figcaption></figure></div></div><div className="download-list">{downloads.map(file=><a key={file} href={artifactUrl(file)} onClick={async e=>{e.preventDefault();try{const r=await apiFetch("/api/jobs/"+job.job_id+"/files/"+file.split("/").map(encodeURIComponent).join("/"));if(!r.ok)throw new Error("Download failed");const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=file.split("/").at(-1)||file;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(ex){setError(ex instanceof Error?ex.message:"Download failed");}}}>{file}<span>↓</span></a>)}</div><p className="fineprint">If confidence routing produced a tag-review queue, download <code>human_review_queue.json</code>; no empty final approval step blocks the run.</p></>}
     </>}
    </div>
