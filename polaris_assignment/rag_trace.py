@@ -14,7 +14,6 @@ import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterable
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CORPUS = ROOT / "corpus"
@@ -48,7 +47,7 @@ def load_chunks(corpus_dir: Path) -> list[Chunk]:
         raw = path.read_text(encoding="utf-8")
         paragraphs = [p.strip() for p in re.split(r"\n\s*\n", raw) if p.strip()]
         for index, paragraph in enumerate(paragraphs, start=1):
-            # Keep headings with the following paragraph so retrieval retains context.
+            # Ignore standalone headings; source filename and paragraph ID remain attached.
             if paragraph.startswith("# ") and index < len(paragraphs):
                 continue
             chunk_id = f"{path.stem}::p{index:02d}"
