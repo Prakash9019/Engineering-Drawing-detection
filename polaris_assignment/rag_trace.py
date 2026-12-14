@@ -88,23 +88,37 @@ def rank_all(query: str, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75) 
     ]
 
 
+def is_governing_rule_chunk(item: dict) -> bool:
+    """Identify rule-bearing General Notes paragraphs, not every paragraph in the file.
+
+    The assignment fixture uses explicit NOTE-numbered paragraphs. Requiring the
+    inheritance language prevents sample banners, headers, and harness commentary
+    from being injected into the generation context.
+    """
+    if not item["source"].lower().endswith("drawing_notes_recreated.md"):
+        return False
+    text = item["text"].strip()
+    return bool(
+        re.match(r"^NOTE\\s+\\d+\\s*:", text, flags=re.IGNORECASE)
+        and re.search(r"\\binherit(?:s)?\\s+area\\s+prefix\\b", text, flags=re.IGNORECASE)
+    )
+
+
 def select_context(all_ranked_scores: list[dict], top_k: int, pin_notes: bool = False) -> list[dict]:
     selected = [dict(item, pinned=False) for item in all_ranked_scores if item["bm25_score"] > 0][:top_k]
     if pin_notes:
         selected_ids = {item["chunk_id"] for item in selected}
         for item in all_ranked_scores:
-            is_governing_note = (
-                item["source"].lower().endswith("drawing_notes_recreated.md")
-                or "general notes" in item["text"].lower()
-                or "governing drawing note" in item["text"].lower()
-            )
-            if is_governing_note and item["chunk_id"] not in selected_ids:
+            if not is_governing_rule_chunk(item):
+                continue
+            if item["chunk_id"] not in selected_ids:
                 selected.append(dict(item, pinned=True))
                 selected_ids.add(item["chunk_id"])
-            elif is_governing_note and item["chunk_id"] in selected_ids:
+            else:
                 for selected_item in selected:
                     if selected_item["chunk_id"] == item["chunk_id"]:
                         selected_item["pinned"] = True
+                        break
     return selected
 
 
@@ -223,7 +237,7 @@ def main() -> int:
     parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument(
         "--model",
-        default=os.getenv("OPENROUTER_MODEL", "openrouter/free"),
+        default=os.getenv("OPENROUTER_MODEL", "meta/muse-ember-1.1:free"),
         help="OpenRouter model slug (default: OPENROUTER_MODEL or openrouter/free).",
     )
     parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
