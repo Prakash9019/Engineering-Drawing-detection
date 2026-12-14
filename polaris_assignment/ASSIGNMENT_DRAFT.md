@@ -63,6 +63,12 @@ If the General Notes chunk is present in the actual prompt but Gemini still omit
 **What still fails / limitations:**  
 This fixture does not yet solve exceptions such as “except bypass valves,” conflicting notes across revisions, or drawing-specific applicability. A production solution must scope notes by drawing ID, revision, document type, and user authorization; globally pinning every General Notes chunk would risk cross-document contamination.
 
+## 6. Limitations and production roadmap
+
+This assignment harness is intentionally a lexical BM25 diagnostic, not the production document architecture. BM25 is strong when exact engineering identifiers and terminology overlap, but lexical retrieval can miss semantic paraphrases with little token overlap. The harness does not yet combine keyword retrieval with dense embeddings or a reranker. Its Markdown chunks also do not carry page numbers, bounding boxes, OCR confidence, source-document revision lineage, or clickable page-level citations. The sample CLI does not implement document-level ACL/authorization filtering; `--pin-notes` is deliberately a controlled fixture experiment and must not be used globally across tenants or unrelated drawings.
+
+For production, I would retain exact-match/structured lookup for known tag and BOM fields, then use hybrid BM25 + dense retrieval for unstructured notes and specifications. Each chunk should inherit immutable document ID, drawing ID, revision, page number, region/bounding-box coordinates, extraction method, and ACL metadata. Apply authorization and drawing/revision filters before retrieval, rerank the candidate set, and return citations that open the exact source page/region. Conflicting revisions and exceptions should be handled through explicit rule precedence and validation rather than relying on the language model to infer precedence.
+
 ## 5. Reproduction
 
 From the repository root:
