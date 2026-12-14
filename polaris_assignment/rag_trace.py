@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Small, auditable BM25 + Gemini RAG trace runner for the Polaris assignment.
+"""Auditable BM25 + Gemini RAG trace runner for the Polaris assignment.
 
-This is an isolated assignment demo. It does not replace the production drawing
-pipeline, which currently uses structured Excel/JSON lookups for bounded inputs.
+This isolated experiment demonstrates retrieval over engineering-document excerpts.
+It does not replace or claim to be the production drawing pipeline.
 """
 from __future__ import annotations
 
@@ -34,76 +34,110 @@ class Chunk:
 
 
 def tokenize(text: str) -> list[str]:
-    return [
-        token.lower()
-        for token in TOKEN_RE.findall(text)
-        if token.lower() not in STOPWORDS
-    ]
+    return [t.lower() for t in TOKEN_RE.findall(text) if t.lower() not in STOPWORDS]
 
 
 def load_chunks(corpus_dir: Path) -> list[Chunk]:
     chunks: list[Chunk] = []
     for path in sorted(corpus_dir.glob("*.md")):
-        raw = path.read_text(encoding="utf-8")
-        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", raw) if p.strip()]
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", path.read_text(encoding="utf-8")) if p.strip()]
         for index, paragraph in enumerate(paragraphs, start=1):
-            # Ignore standalone headings; source filename and paragraph ID remain attached.
             if paragraph.startswith("# ") and index < len(paragraphs):
                 continue
-            chunk_id = f"{path.stem}::p{index:02d}"
             tokens = tokenize(paragraph)
             if tokens:
-                chunks.append(Chunk(chunk_id, path.name, paragraph, tokens))
+                chunks.append(Chunk(f"{path.stem}::p{index:02d}", path.name, paragraph, tokens))
     return chunks
 
 
-def bm25(query: str, chunks: list[Chunk], top_k: int = 3, k1: float = 1.5, b: float = 0.75):
-    query_terms = list(dict.fromkeys(tokenize(query)))
-    if not chunks or not query_terms:
+def rank_all(query: str, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75) -> list[dict]:
+    """Return every chunk, including zero-overlap chunks, in deterministic rank order."""
+    terms = list(dict.fromkeys(tokenize(query)))
+    if not chunks:
         return []
-    avgdl = sum(len(c.tokens) for c in chunks) / len(chunks)
-    doc_freq: dict[str, int] = {}
-    for term in query_terms:
-        doc_freq[term] = sum(1 for c in chunks if term in set(c.tokens))
+    avgdl = sum(len(c.tokens) for c in chunks) / len(chunks) or 1.0
+    doc_freq = {term: sum(term in set(c.tokens) for c in chunks) for term in terms}
     scored = []
     for chunk in chunks:
         tf: dict[str, int] = {}
         for token in chunk.tokens:
             tf[token] = tf.get(token, 0) + 1
         score = 0.0
-        for term in query_terms:
+        for term in terms:
             freq = tf.get(term, 0)
             if not freq:
                 continue
             df = doc_freq[term]
             idf = math.log(1 + (len(chunks) - df + 0.5) / (df + 0.5))
-            denom = freq + k1 * (1 - b + b * len(chunk.tokens) / max(avgdl, 1))
+            denom = freq + k1 * (1 - b + b * len(chunk.tokens) / avgdl)
             score += idf * (freq * (k1 + 1)) / denom
-        if score > 0:
-            scored.append((score, chunk))
+        scored.append((score, chunk))
     scored.sort(key=lambda item: (-item[0], item[1].chunk_id))
     return [
-        {"rank": rank, "score": round(score, 6), **asdict(chunk)}
-        for rank, (score, chunk) in enumerate(scored[:top_k], start=1)
+        {
+            "rank": rank,
+            "chunk_id": chunk.chunk_id,
+            "source": chunk.source,
+            "bm25_score": round(score, 6),
+            "score": round(score, 6),
+            "text": chunk.text,
+        }
+        for rank, (score, chunk) in enumerate(scored, start=1)
     ]
+
+
+def select_context(all_ranked_scores: list[dict], top_k: int, pin_notes: bool = False) -> list[dict]:
+    selected = [dict(item, pinned=False) for item in all_ranked_scores if item["bm25_score"] > 0][:top_k]
+    if pin_notes:
+        selected_ids = {item["chunk_id"] for item in selected}
+        for item in all_ranked_scores:
+            is_governing_note = (
+                item["source"].lower().endswith("drawing_notes_recreated.md")
+                or "general notes" in item["text"].lower()
+                or "governing drawing note" in item["text"].lower()
+            )
+            if is_governing_note and item["chunk_id"] not in selected_ids:
+                selected.append(dict(item, pinned=True))
+                selected_ids.add(item["chunk_id"])
+            elif is_governing_note and item["chunk_id"] in selected_ids:
+                for selected_item in selected:
+                    if selected_item["chunk_id"] == item["chunk_id"]:
+                        selected_item["pinned"] = True
+    return selected
+
+
+def retrieve(query: str, chunks: list[Chunk], top_k: int = 3, pin_notes: bool = False):
+    ranked = rank_all(query, chunks)
+    return ranked, select_context(ranked, top_k, pin_notes)
 
 
 def run_self_test(corpus_dir: Path) -> int:
     chunks = load_chunks(corpus_dir)
-    good = bm25("Which tag formats and loop number lengths are supported for FIT instrument tags?", chunks, 3)
-    weak = bm25("What is the normalized tag number for BV-02206?", chunks, 1)
-    good_sources = {item["source"] for item in good}
-    weak_sources = {item["source"] for item in weak}
-    assert "isa_tag_rules.md" in good_sources, "Good-query test did not retrieve ISA tag rules."
-    assert "drawing_notes_recreated.md" not in weak_sources, (
-        "The weak-query fixture no longer demonstrates the intended retrieval miss; "
-        "review corpus/query or adjust the test expectation."
+    good_ranked, good = retrieve(
+        "Which tag formats and loop number lengths are supported for FIT instrument tags?",
+        chunks, 3,
     )
+    weak_ranked, baseline = retrieve(
+        "What is the normalized tag number for BV-02206?", chunks, 1,
+    )
+    _, experiment = retrieve(
+        "What is the normalized tag number for BV-02206?", chunks, 1, pin_notes=True,
+    )
+    good_sources = {x["source"] for x in good}
+    baseline_sources = {x["source"] for x in baseline}
+    experiment_sources = {x["source"] for x in experiment}
+    assert "isa_tag_rules.md" in good_sources, "FIT query did not retrieve ISA tag rules."
+    assert "valve_reference.md" in baseline_sources, "Baseline BV query did not retrieve valve reference."
+    assert "drawing_notes_recreated.md" not in baseline_sources, "Baseline no longer reproduces the intended miss."
+    assert "drawing_notes_recreated.md" in experiment_sources, "Pinned-notes experiment did not recover General Notes."
+    note_rank = next(x["rank"] for x in weak_ranked if x["source"] == "drawing_notes_recreated.md")
     print(json.dumps({
         "status": "passed",
-        "good_query_top_sources": sorted(good_sources),
-        "weak_query_top1_sources": sorted(weak_sources),
-        "note": "Retrieval-only fixture test; no LLM answer was generated."
+        "fit_top_sources": sorted(good_sources),
+        "weak_baseline_top_sources": sorted(baseline_sources),
+        "weak_experiment_sources": sorted(experiment_sources),
+        "general_notes_baseline_rank": note_rank,
+        "note": "Offline retrieval-only checks; no Gemini call or generated answer."
     }, indent=2))
     return 0
 
@@ -119,14 +153,14 @@ def generate_answer(query: str, retrieved: list[dict], model: str) -> str:
 
     client = genai.Client(api_key=api_key)
     evidence = "\n\n".join(
-        f"[{item['chunk_id']}] Source: {item['source']} | BM25 score: {item['score']}\n{item['text']}"
+        f"[{item['chunk_id']}] Source: {item['source']} | BM25 score: {item['bm25_score']} | pinned: {item['pinned']}\n{item['text']}"
         for item in retrieved
     ) or "(No evidence retrieved.)"
     prompt = f"""You are a cautious engineering-document assistant.
-Answer the user's question using ONLY the retrieved evidence below.
-Do not infer project-specific rules that are absent from the evidence.
-If the evidence is insufficient, say exactly what is missing and state that you cannot determine the answer.
-Cite supporting chunk IDs inline. Do not treat recreated sample content as a real client record.
+Answer using ONLY the evidence below. Do not invent missing project rules.
+If evidence is insufficient, say so. Cite chunk IDs inline.
+Treat all content marked RECREATED SAMPLE as illustrative, not a real client record.
+Apply a governing General Notes prefix only when the retrieved evidence explicitly supports it.
 
 Question: {query}
 
@@ -140,32 +174,35 @@ Return a concise answer and a one-line evidence sufficiency assessment."""
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--query", help="Question to retrieve and answer.")
+    parser.add_argument("--query")
     parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument("--model", default="gemini-2.5-flash")
     parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
-    parser.add_argument("--out", type=Path, help="Optional JSON trace output path.")
-    parser.add_argument("--self-test", action="store_true", help="Run offline retrieval fixture checks.")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--pin-notes", action="store_true", help="Add governing General Notes chunks to context.")
+    parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
     if args.self_test:
         return run_self_test(args.corpus)
     if not args.query:
         parser.error("Provide --query or use --self-test.")
-    if args.top_k < 1 or args.top_k > 20:
+    if not 1 <= args.top_k <= 20:
         parser.error("--top-k must be between 1 and 20.")
 
     chunks = load_chunks(args.corpus)
-    retrieved = bm25(args.query, chunks, args.top_k)
+    all_ranked_scores, retrieved = retrieve(args.query, chunks, args.top_k, args.pin_notes)
     answer = generate_answer(args.query, retrieved, args.model)
     trace = {
         "query": args.query,
-        "retrieval": {"method": "BM25 lexical retrieval", "top_k": args.top_k},
-        "retrieved": retrieved,
+        "top_k": args.top_k,
+        "pin_notes": args.pin_notes,
+        "retrieval_method": "BM25 lexical retrieval",
+        "retrieved_chunks": retrieved,
+        "all_ranked_scores": all_ranked_scores,
         "answer": answer,
         "model": args.model,
-        "corpus_dir": str(args.corpus),
-        "recreated_data_notice": "drawing_notes_recreated.md and valve_reference.md are illustrative sample data.",
+        "recreated_data_notice": "drawing_notes_recreated.md and valve_reference.md are illustrative recreated sample data.",
     }
     rendered = json.dumps(trace, indent=2, ensure_ascii=False)
     print(rendered)
