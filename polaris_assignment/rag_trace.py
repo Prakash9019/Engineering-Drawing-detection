@@ -99,8 +99,8 @@ def is_governing_rule_chunk(item: dict) -> bool:
         return False
     text = item["text"].strip()
     return bool(
-        re.match(r"^NOTE\\s+\\d+\\s*:", text, flags=re.IGNORECASE)
-        and re.search(r"\\binherit(?:s)?\\s+area\\s+prefix\\b", text, flags=re.IGNORECASE)
+        re.match(r"^NOTE\s+\d+\s*:", text, flags=re.IGNORECASE)
+        and re.search(r"\binherit(?:s)?\s+area\s+prefix\b", text, flags=re.IGNORECASE)
     )
 
 
