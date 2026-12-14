@@ -1,7 +1,7 @@
 """Offline tests for the Polaris BM25 retrieval experiment."""
 from pathlib import Path
 
-from rag_trace import load_chunks, retrieve
+from polaris_assignment.rag_trace import load_chunks, retrieve
 
 CORPUS = Path(__file__).parent / "corpus"
 
