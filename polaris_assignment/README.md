@@ -1,42 +1,38 @@
 # Polaris Aviation assignment package
 
-This folder contains an isolated, reproducible BM25 + Gemini RAG experiment and a short write-up draft.
+An isolated, reproducible BM25 + Gemini retrieval experiment. The existing production P&ID workflow remains unchanged; its bounded Excel/JSON path uses deterministic lookups rather than vector RAG.
 
-## Why this is isolated
+## Components
 
-The existing production drawing workflow is a multi-stage P&ID extraction pipeline. The root README states that the current bounded Excel/JSON inputs use deterministic lookups and that vector RAG is not currently used. This assignment package therefore does **not** relabel the production pipeline as RAG or modify its extraction stages. It adds a small retrieval-augmented generation experiment over auditable engineering-document chunks.
+- `rag_trace.py`: paragraph chunking, full BM25 ranking (including zero-score chunks), top-k context selection, optional governing-notes pinning, Gemini generation, JSON trace output, and offline self-test.
+- `test_rag_trace.py`: three offline pytest cases for the good query, baseline miss, and pinned-notes experiment.
+- `corpus/`: an engineering tag-rule excerpt and explicitly recreated sample drawing notes / valve reference.
+- `ASSIGNMENT_DRAFT.md`: write-up skeleton. Do not submit until replaced with actual model traces and verified personal ownership.
 
-## Files
+## Offline verification
 
-- `rag_trace.py` — paragraph chunking, BM25 retrieval, Gemini generation, JSON trace output, and offline retrieval self-test.
-- `corpus/isa_tag_rules.md` — excerpt adapted from the repository's CDCI technical documentation.
-- `corpus/drawing_notes_recreated.md` — explicitly recreated sample General Notes block.
-- `corpus/valve_reference.md` — explicitly recreated illustrative valve reference.
-- `ASSIGNMENT_DRAFT.md` — Polaris's requested structure with placeholders for actual run outputs.
-
-## Run
-
-Install the repository requirements, then from the repository root:
+From the repository root:
 
 ```bash
 python polaris_assignment/rag_trace.py --self-test
+pytest -q polaris_assignment/test_rag_trace.py
 ```
 
-Generate two actual traces (PowerShell):
+Or from this directory, run pytest with `PYTHONPATH=.`.
+
+## Gemini traces (PowerShell, from repository root)
 
 ```powershell
-$env:GEMINI_KEY = "YOUR_KEY"
+$env:GEMINI_KEY = "YOUR_GEMINI_API_KEY"
 python polaris_assignment/rag_trace.py --query "Which tag formats and loop number lengths are supported for FIT instrument tags?" --top-k 3 --out polaris_assignment/traces/good.json
-python polaris_assignment/rag_trace.py --query "What is the normalized tag number for BV-02206?" --top-k 1 --out polaris_assignment/traces/weak.json
+python polaris_assignment/rag_trace.py --query "What is the normalized tag number for BV-02206?" --top-k 1 --out polaris_assignment/traces/weak_baseline.json
+python polaris_assignment/rag_trace.py --query "What is the normalized tag number for BV-02206?" --top-k 1 --pin-notes --out polaris_assignment/traces/weak_experiment.json
 ```
 
-The runner prints the retrieved chunk text, stable chunk IDs, BM25 scores, and exact Gemini answer. Trace files are local artifacts and are intentionally not committed because they may contain credentials or run-specific data.
+Every trace stores the exact retrieved context, its pinned status, the full ranked list (including zero-overlap chunks), the model answer, and a recreated-data notice. The traces require a valid Gemini key and must be generated from real runs; do not fabricate or hand-author them.
 
-## Submission gate
+## Important limitations
 
-Do not send `ASSIGNMENT_DRAFT.md` until:
-1. You have run both queries with a valid Gemini key.
-2. You have copied the exact retrieved excerpts and exact answers into the draft.
-3. You have confirmed whether the General Notes chunk was actually absent from top-k.
-4. You have replaced the ownership placeholder with only work you personally did.
-5. You have kept the recreated-data disclosure visible.
+This experiment uses lexical BM25, not embeddings or a vector database. `--pin-notes` is a controlled retrieval experiment that pins the sample General Notes file; a production implementation should scope governing notes by drawing ID, revision, permissions, and document type rather than globally pinning every note.
+
+The sample Unit 129C rule and BV-02206 tag are recreated examples, not production/client evidence.
