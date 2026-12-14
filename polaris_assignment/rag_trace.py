@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Auditable BM25 + Gemini RAG trace runner for the Polaris assignment.
+"""Auditable BM25 + OpenRouter RAG trace runner for the Polaris assignment.
 
 This isolated experiment demonstrates retrieval over engineering-document excerpts.
 It does not replace or claim to be the production drawing pipeline.
@@ -12,6 +12,8 @@ import math
 import os
 import re
 import sys
+import urllib.error
+import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -137,21 +139,18 @@ def run_self_test(corpus_dir: Path) -> int:
         "weak_baseline_top_sources": sorted(baseline_sources),
         "weak_experiment_sources": sorted(experiment_sources),
         "general_notes_baseline_rank": note_rank,
-        "note": "Offline retrieval-only checks; no Gemini call or generated answer."
+        "note": "Offline retrieval-only checks; no OpenRouter call or generated answer."
     }, indent=2))
     return 0
 
 
-def generate_answer(query: str, retrieved: list[dict], model: str) -> str:
-    api_key = os.getenv("GEMINI_KEY") or os.getenv("GOOGLE_API_KEY")
+def generate_answer(query: str, retrieved: list[dict], model: str) -> dict:
+    api_key = os.getenv("OPENROUTER_API_KEY")
     if not api_key:
-        raise RuntimeError("Set GEMINI_KEY or GOOGLE_API_KEY before generating an answer.")
-    try:
-        from google import genai
-    except ImportError as exc:
-        raise RuntimeError("Install repository requirements first: pip install -r requirements.txt") from exc
+        raise RuntimeError(
+            "OPENROUTER_API_KEY is not set. Set it in your local environment; never commit the key."
+        )
 
-    client = genai.Client(api_key=api_key)
     evidence = "\n\n".join(
         f"[{item['chunk_id']}] Source: {item['source']} | BM25 score: {item['bm25_score']} | pinned: {item['pinned']}\n{item['text']}"
         for item in retrieved
@@ -168,15 +167,65 @@ Retrieved evidence:
 {evidence}
 
 Return a concise answer and a one-line evidence sufficiency assessment."""
-    response = client.models.generate_content(model=model, contents=prompt)
-    return (response.text or "").strip()
 
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": "Answer engineering-document questions using only supplied evidence."},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0,
+    }
+    request = urllib.request.Request(
+        "https://openrouter.ai/api/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://github.com/Prakash9019/Engineering-Drawing-detection",
+            "X-OpenRouter-Title": "Polaris RAG Assignment Harness",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        details = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"OpenRouter returned HTTP {exc.code}: {details[:1500]}") from None
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Could not reach OpenRouter: {exc.reason}") from None
+
+    choices = result.get("choices") or []
+    if not choices:
+        raise RuntimeError(f"OpenRouter response contained no choices: {json.dumps(result)[:1500]}")
+    message = choices[0].get("message") or {}
+    answer = message.get("content")
+    if isinstance(answer, list):
+        answer = "\n".join(
+            part.get("text", "") for part in answer if isinstance(part, dict)
+        )
+    if not answer:
+        raise RuntimeError("OpenRouter returned an empty assistant message.")
+
+    return {
+        "text": answer.strip(),
+        "provider": "OpenRouter",
+        "requested_model": model,
+        "returned_model": result.get("model"),
+        "generation_id": result.get("id"),
+        "usage": result.get("usage") or {},
+    }
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--query")
     parser.add_argument("--top-k", type=int, default=3)
-    parser.add_argument("--model", default="gemini-2.5-flash")
+    parser.add_argument(
+        "--model",
+        default=os.getenv("OPENROUTER_MODEL", "openrouter/free"),
+        help="OpenRouter model slug (default: OPENROUTER_MODEL or openrouter/free).",
+    )
     parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--pin-notes", action="store_true", help="Add governing General Notes chunks to context.")
@@ -192,7 +241,7 @@ def main() -> int:
 
     chunks = load_chunks(args.corpus)
     all_ranked_scores, retrieved = retrieve(args.query, chunks, args.top_k, args.pin_notes)
-    answer = generate_answer(args.query, retrieved, args.model)
+    generation = generate_answer(args.query, retrieved, args.model)
     trace = {
         "query": args.query,
         "top_k": args.top_k,
@@ -200,8 +249,12 @@ def main() -> int:
         "retrieval_method": "BM25 lexical retrieval",
         "retrieved_chunks": retrieved,
         "all_ranked_scores": all_ranked_scores,
-        "answer": answer,
-        "model": args.model,
+        "answer": generation["text"],
+        "provider": generation["provider"],
+        "model": generation["returned_model"] or generation["requested_model"],
+        "requested_model": generation["requested_model"],
+        "generation_id": generation["generation_id"],
+        "usage": generation["usage"],
         "recreated_data_notice": "drawing_notes_recreated.md and valve_reference.md are illustrative recreated sample data.",
     }
     rendered = json.dumps(trace, indent=2, ensure_ascii=False)
