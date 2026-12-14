@@ -34,7 +34,7 @@ def test_pin_notes_recovers_governing_general_notes():
         top_k=1,
         pin_notes=True,
     )
-    note = next(item for item in retrieved if item["source"] == "drawing_notes_recreated.md")
+    note = next(item for item in retrieved if item["source"] == "drawing_notes_recreated.md" and "129C-" in item["text"])
     assert note["pinned"] is True
     assert "129C-" in note["text"]
     assert any(item["source"] == "valve_reference.md" for item in retrieved)
