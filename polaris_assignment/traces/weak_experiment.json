@@ -1,0 +1,156 @@
+{
+  "query": "What is the normalized tag number for BV-02206?",
+  "top_k": 1,
+  "pin_notes": true,
+  "retrieval_method": "BM25 lexical retrieval",
+  "retrieved_chunks": [
+    {
+      "rank": 1,
+      "chunk_id": "valve_reference::p03",
+      "source": "valve_reference.md",
+      "bm25_score": 1.911906,
+      "score": 1.911906,
+      "text": "A BV prefix is used here as the sample project's short identifier for a ball valve. A tag such as BV-02206 contains the component prefix and a numeric sequence. This excerpt does not define area-prefix inheritance; project-specific General Notes govern that normalization step.",
+      "pinned": true
+    },
+    {
+      "rank": 2,
+      "chunk_id": "drawing_notes_recreated::p05",
+      "source": "drawing_notes_recreated.md",
+      "bm25_score": 0.555554,
+      "score": 0.555554,
+      "text": "This note is intentionally stored separately from the symbol/tag rule excerpt to reproduce a document-level retrieval problem: a query containing a component tag may retrieve its symbol rule while failing to retrieve a detached governing note.",
+      "pinned": true
+    },
+    {
+      "rank": 5,
+      "chunk_id": "drawing_notes_recreated::p04",
+      "source": "drawing_notes_recreated.md",
+      "bm25_score": 0.442827,
+      "score": 0.442827,
+      "text": "NOTE 4: Unless otherwise noted, all manual and isolation valves in Unit 129C inherit area prefix 129C- before the tag is exported to the maintenance system.",
+      "pinned": true
+    },
+    {
+      "rank": 7,
+      "chunk_id": "drawing_notes_recreated::p02",
+      "source": "drawing_notes_recreated.md",
+      "bm25_score": 0.0,
+      "score": 0.0,
+      "text": "[RECREATED SAMPLE — NOT A PRODUCTION DRAWING OR CLIENT RECORD]",
+      "pinned": true
+    },
+    {
+      "rank": 8,
+      "chunk_id": "drawing_notes_recreated::p03",
+      "source": "drawing_notes_recreated.md",
+      "bm25_score": 0.0,
+      "score": 0.0,
+      "text": "Drawing: PID-SAMPLE-402\nRevision: B\nRegion: General Notes",
+      "pinned": true
+    }
+  ],
+  "all_ranked_scores": [
+    {
+      "rank": 1,
+      "chunk_id": "valve_reference::p03",
+      "source": "valve_reference.md",
+      "bm25_score": 1.911906,
+      "score": 1.911906,
+      "text": "A BV prefix is used here as the sample project's short identifier for a ball valve. A tag such as BV-02206 contains the component prefix and a numeric sequence. This excerpt does not define area-prefix inheritance; project-specific General Notes govern that normalization step."
+    },
+    {
+      "rank": 2,
+      "chunk_id": "drawing_notes_recreated::p05",
+      "source": "drawing_notes_recreated.md",
+      "bm25_score": 0.555554,
+      "score": 0.555554,
+      "text": "This note is intentionally stored separately from the symbol/tag rule excerpt to reproduce a document-level retrieval problem: a query containing a component tag may retrieve its symbol rule while failing to retrieve a detached governing note."
+    },
+    {
+      "rank": 3,
+      "chunk_id": "isa_tag_rules::p03",
+      "source": "isa_tag_rules.md",
+      "bm25_score": 0.468214,
+      "score": 0.468214,
+      "text": "The tag syntax validator checks tag formats against 30 regular-expression patterns covering instrument types including FIT, PT, TT, LT, BV, GV, SDV, and PSV. The patterns allow 3–6 digit loop numbers, so they support short tags such as PT-208 and longer tags such as FIT-1001."
+    },
+    {
+      "rank": 4,
+      "chunk_id": "isa_tag_rules::p02",
+      "source": "isa_tag_rules.md",
+      "bm25_score": 0.453194,
+      "score": 0.453194,
+      "text": "Source: `CDCI_TAG_EXTRACTION_DOCUMENTATION.md`, Step 5C (repository documentation excerpt).\nThis is a short, assignment-focused excerpt from the project's own technical documentation."
+    },
+    {
+      "rank": 5,
+      "chunk_id": "drawing_notes_recreated::p04",
+      "source": "drawing_notes_recreated.md",
+      "bm25_score": 0.442827,
+      "score": 0.442827,
+      "text": "NOTE 4: Unless otherwise noted, all manual and isolation valves in Unit 129C inherit area prefix 129C- before the tag is exported to the maintenance system."
+    },
+    {
+      "rank": 6,
+      "chunk_id": "isa_tag_rules::p04",
+      "source": "isa_tag_rules.md",
+      "bm25_score": 0.381706,
+      "score": 0.381706,
+      "text": "The business-rule checks include: a control valve must carry a function-letter prefix (F, T, P, L, A, Z, or X); a transmitter tag must end in T or IT; and a relief valve must start with RV or PSV."
+    },
+    {
+      "rank": 7,
+      "chunk_id": "drawing_notes_recreated::p02",
+      "source": "drawing_notes_recreated.md",
+      "bm25_score": 0.0,
+      "score": 0.0,
+      "text": "[RECREATED SAMPLE — NOT A PRODUCTION DRAWING OR CLIENT RECORD]"
+    },
+    {
+      "rank": 8,
+      "chunk_id": "drawing_notes_recreated::p03",
+      "source": "drawing_notes_recreated.md",
+      "bm25_score": 0.0,
+      "score": 0.0,
+      "text": "Drawing: PID-SAMPLE-402\nRevision: B\nRegion: General Notes"
+    },
+    {
+      "rank": 9,
+      "chunk_id": "valve_reference::p02",
+      "source": "valve_reference.md",
+      "bm25_score": 0.0,
+      "score": 0.0,
+      "text": "[RECREATED SUPPORTING EXCERPT — illustrative, not an external standard quotation]"
+    }
+  ],
+  "answer": "Normalized tag number: 129C-BV-02206 — per NOTE 4, Unit 129C manual/isolation valves inherit the area prefix 129C- before export (drawing_notes_recreated::p04), and valve_reference::p03 identifies BV-02206 as a ball-valve tag whose normalization is governed by General Notes.\n\nEvidence sufficiency: Partial — the prefix rule and tag are present, but the evidence does not explicitly confirm BV-02206 is a Unit 129C manual/isolation valve, so applying NOTE 4 to this specific tag is inferred rather than explicitly stated.",
+  "provider": "OpenRouter",
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "requested_model": "openrouter/free",
+  "generation_id": "gen-1797264998-AW4ixU58gRMRmlvAzdCv",
+  "usage": {
+    "prompt_tokens": 491,
+    "completion_tokens": 3180,
+    "total_tokens": 3671,
+    "cost": 0,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0,
+      "upstream_inference_prompt_cost": 0,
+      "upstream_inference_completions_cost": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 3033,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "recreated_data_notice": "drawing_notes_recreated.md and valve_reference.md are illustrative recreated sample data."
+}
