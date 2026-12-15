@@ -35,3 +35,11 @@ def test_eval_reports_zero_upgraded_leakage(tmp_path):
  assert b["stale_revision_leakage_percent"]>0 and b["acl_leakage_percent"]>0
  assert u["stale_revision_leakage_percent"]==0 and u["acl_leakage_percent"]==0
  assert r["dataset_size"]==12
+
+def test_latest_revision_wins_even_if_both_are_marked_active(tmp_path):
+    from dataclasses import replace
+    _,chunks=setup(tmp_path)
+    revised=[replace(x,status="AFC") if x.doc_id=="PID-402-REVA" else x for x in chunks]
+    eligible=prefilter(revised,role="engineer",latest_only=True)
+    assert any(x.doc_id=="PID-402-REVB" for x in eligible)
+    assert not any(x.doc_id=="PID-402-REVA" for x in eligible)
