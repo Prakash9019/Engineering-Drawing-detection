@@ -1,164 +1,253 @@
-# RAG System Case Study: Engineering Drawing & Reference-Document QA
+# Engineering Document Intelligence: Hybrid RAG with Revision-Aware Retrieval
 
 **Candidate:** Loka Surya Prakash Pentakota  
 **Role:** Full Stack Engineer – Applied AI and Document Systems  
-**Repository / branch:** `Prakash9019/Engineering-Drawing-detection` / `feat/polaris-rag-assignment`
+**Repository:** `Prakash9019/Engineering-Drawing-detection`  
+**Assignment branch:** `feat/polaris-rag-assignment`
 
-> **Confidentiality and data note:** Production identifiers and proprietary drawing details are not included. `isa_tag_rules.md` is an assignment-focused excerpt from repository technical documentation (`CDCI_TAG_EXTRACTION_DOCUMENTATION.md`, Step 5C). `drawing_notes_recreated.md` and `valve_reference.md` are explicitly recreated illustrative samples, not production drawings, client records, or external-standard quotations. The Unit 129C example is used only to reproduce a document-retrieval failure safely.
+> **Data and confidentiality note:** All four PDFs in `polaris_assignment/pdfs/` are generated, watermarked synthetic fixtures. PID-402, BV-02206, Unit 129C, revision labels, and the restricted commercial schedule are illustrative sample data—not production drawings, client records, or official engineering standards. The ISA-style reference is also a synthetic training fixture. No confidential production drawing content is included.
 
-## 1. System and my engineering contribution
+## 1. Problem and my contribution
 
 ### Problem
 
-P&ID review and tag-register preparation require an engineer to combine local component/tag information with rules that may be written elsewhere in a drawing's General Notes. A component reference can identify a tag format while a separate drawing-level note governs how that tag is normalized before export. Retrieving only the most lexically similar paragraph can therefore return a plausible but incomplete answer.
+Engineering document questions often require combining evidence that is separated across pages and document sections. A component register may identify a tag, unit, and component type on one page, while a General Notes section on another page defines a prefix or exception. A useful assistant must retrieve both pieces, respect drawing revision and user permissions, and show exactly which pages support its answer.
 
-### What I worked on
+A language model by itself cannot reliably know which revision is current, which user may access a document, or whether a note applies to a particular component. The system therefore retrieves and filters source evidence before asking the model to answer.
 
-The wider drawing project combines image-processing and vision/OCR stages (including OpenCV, SAHI/tiling, OCR and model-assisted visual extraction), LangGraph orchestration, structured Excel/JSON lookups, and deterministic tag/business-rule validation. My work on the drawing workflow included engineering-tag extraction and validation paths and the integration of the relevant processing stages.
+### What I personally implemented
 
-For this assignment, I implemented the isolated `polaris_assignment/` evaluation harness. It:
-- splits Markdown source material into paragraph chunks with stable source IDs;
-- ranks the complete corpus with BM25, retaining zero-score chunks in the trace;
-- selects top-k evidence and sends only that context to an OpenRouter chat-completions model with evidence-only instructions;
-- records the exact question, retrieved passages, BM25 scores, pinned status, full ranking, answer, returned model ID, generation ID, and token usage; and
-- includes offline tests for a successful retrieval, a reproducible top-k miss, and the governing-note experiment.
+The existing drawing application and the assignment harness are separate pieces of the repository:
 
-The harness is deliberately separate from the existing extraction pipeline. I am not claiming that the production branch was already a vector-RAG system.
+- The wider drawing workflow contains image-processing and vision/OCR stages, including OpenCV, SAHI/tiling, OCR and model-assisted extraction, LangGraph orchestration, structured Excel/JSON lookups, and deterministic tag/business-rule validation. My work on that workflow included engineering-tag extraction and validation paths and integration of the relevant processing stages.
+- For this assignment, I added the isolated `polaris_assignment/` package. It generates and ingests a reproducible multi-page PDF corpus, preserves page and document metadata, performs hybrid retrieval, applies revision and role filters before scoring, selectively adds governing notes, calls OpenRouter for evidence-grounded answers, and records evaluation/trace output.
+- I added offline tests and a 12-question evaluation dataset. The assignment package does not replace or modify the existing production drawing workflow on `main`.
 
-### Engineering decision
+### Why RAG instead of sending the whole document to an LLM?
 
-Known BOM fields and exact tag identifiers are good candidates for deterministic schema/Excel/JSON lookup and regular-expression validation. Free-text standards and detached General Notes need document retrieval because the relevant instruction may not repeat the component identifier. I chose BM25 as a transparent baseline: it is easy to inspect and works well when exact engineering tokens overlap. The experiment demonstrates its limitation when a general rule is phrased without the component's tag tokens.
+Sending a full PDF to an LLM on every question is expensive, increases irrelevant context, and does not itself enforce revision or access rules. RAG narrows the context to relevant passages, preserves page-level provenance, and allows the application to apply ACL and revision filters before generation. Deterministic checks remain preferable for exact identifiers and engineering rules; the LLM is used to explain retrieved evidence, not to invent applicability.
 
-## 2. Walkthrough 1 — question answered well
+## 2. Architecture implemented
 
-**Question**
-
-> Which tag formats and loop number lengths are supported for FIT instrument tags?
-
-**Retrieved evidence**  
-Trace: `traces/good.json`; `top_k=3`; BM25; notes pinning disabled.
-
-1. **Rank 1 — `isa_tag_rules::p03`** (`isa_tag_rules.md`), score **7.799554**:
-   > The tag syntax validator checks tag formats against 30 regular-expression patterns covering instrument types including FIT, PT, TT, LT, BV, GV, SDV, and PSV. The patterns allow 3–6 digit loop numbers, so they support short tags such as PT-208 and longer tags such as FIT-1001.
-2. **Rank 2 — `drawing_notes_recreated::p05`**, score **0.555554**: diagnostic paragraph explaining that the note is stored separately to reproduce a document-level retrieval problem.
-3. **Rank 3 — `isa_tag_rules::p02`**, score **0.453194**: source/provenance paragraph identifying the repository documentation excerpt.
-
-The best chunk scored about **14.0×** the second-ranked chunk.
-
-**Answer returned**  
-Provider: OpenRouter. Requested model: `openrouter/free`. Returned model: `meta/muse-ember-1.1:free`.
-
-> FIT tags are covered by the validator's 30 regex patterns, allowing 3–6 digit loop numbers, e.g., FIT-1001 [isa_tag_rules::p03].
->
-> Evidence sufficiency: Sufficient for FIT support and 3–6 digit loops; no additional FIT-specific formats or governing prefix are stated in the retrieved evidence.
-
-**My judgment**
-
-This answer worked well. The top-ranked evidence directly supports FIT being among the instrument types covered by the 30 regex patterns and the 3–6 digit loop-number range. The answer cites the source chunk and does not invent an additional FIT-specific format or prefix. The two lower-ranked chunks are metadata/diagnostic noise, but they do not change the answer.
-
-## 3. Walkthrough 2 — question that fell short
-
-**Question**  
-This is a question over the recreated sample corpus:
-
-> What is the normalized tag number for BV-02206?
-
-**Retrieved evidence**  
-Trace: `traces/weak_baseline.json`; `top_k=1`; notes pinning disabled.
-
-- **Retrieved Rank 1 — `valve_reference::p03`** (`valve_reference.md`), score **1.911906**:
-  > A BV prefix is used here as the sample project's short identifier for a ball valve. A tag such as BV-02206 contains the component prefix and a numeric sequence. This excerpt does not define area-prefix inheritance; project-specific General Notes govern that normalization step.
-- **Missed governing evidence — Rank 5 of 9, `drawing_notes_recreated::p04`**, score **0.442827**:
-  > NOTE 4: Unless otherwise noted, all manual and isolation valves in Unit 129C inherit area prefix 129C- before the tag is exported to the maintenance system.
-
-**Answer returned**  
-Provider: OpenRouter. Requested model: `openrouter/free`. Returned model: `nvidia/nemotron-3.5-lightning:free`.
-
-> The evidence does not provide the normalized tag number for BV-02206; it only describes the BV prefix format and explicitly states that "project-specific General Notes govern that normalization step," leaving the normalization undefined in the retrieved material. [valve_reference::p03]  
-> Sufficiency: Evidence is insufficient, as no normalized tag number or governing normalization rules are supplied.
-
-**My judgment**
-
-The answer fell short of the requested resolution, but its abstention was preferable to hallucinating a prefix. The retrieved passage itself says that General Notes govern normalization. The first failure was therefore upstream of generation: NOTE 4 was rank **#5** and was excluded by the `top_k=1` context cutoff. It would also have been excluded at `top_k=4`.
-
-## 4. Diagnosis and experiment
-
-### Where the pipeline first went wrong
-
-The first observable failure was retrieval/context selection. The component reference matched the query's exact `BV-02206` and normalization wording, so it scored **1.911906** at rank 1. The General Notes rule describes a class of valves in Unit 129C rather than repeating the component identifier, so it scored **0.442827** at rank 5. The generator never received NOTE 4 in the baseline prompt and could not apply it.
-
-Paragraph splitting also separated the drawing/revision header (`drawing_notes_recreated::p03`) from the rule paragraph (`drawing_notes_recreated::p04`). That removes useful drawing and revision context from the rule chunk.
-
-### First experiment: `--pin-notes`
-
-I added a controlled `--pin-notes` path to include the governing General Notes rule in addition to the normal BM25 top-k result.
-
-In the committed `weak_experiment.json`, the context includes:
-- `valve_reference::p03`, BM25 **1.911906**; and
-- `drawing_notes_recreated::p04` (NOTE 4), BM25 **0.442827**, originally rank 5.
-
-**Answer returned**  
-Provider: OpenRouter. Requested model: `openrouter/free`. Returned model: `nvidia/nemotron-3.5-super-vl:free`.
-
-> Normalized tag number: 129C-BV-02206 — per NOTE 4, Unit 129C manual/isolation valves inherit the area prefix 129C- before export (drawing_notes_recreated::p04), and valve_reference::p03 identifies BV-02206 as a ball-valve tag whose normalization is governed by General Notes.
->
-> Evidence sufficiency: Partial — the prefix rule and tag are present, but the evidence does not explicitly confirm BV-02206 is a Unit 129C manual/isolation valve, so applying NOTE 4 to this specific tag is inferred rather than explicitly stated.
-
-The experiment produced the expected normalized string, but it did **not** establish that the answer is fully supported for this specific component. The model correctly marked evidence sufficiency as Partial. A structured component record linking `BV-02206` to Unit 129C and the manual/isolation subtype is still missing.
-
-### Residual issues found in the trace
-
-1. **Whole-file pinning injected noise.** The original implementation pinned every paragraph from `drawing_notes_recreated.md`, including the recreated-sample banner (`p02`), drawing/revision header (`p03`) and harness explanation (`p05`). The valve reference paragraph was also marked pinned because it mentions General Notes. These are not all governing rules. I tightened the implementation so only a NOTE-numbered paragraph containing the area-prefix inheritance rule is pinned, and added an offline test asserting that the metadata and harness paragraphs are excluded.
-2. **Free-router model variance.** The three historical traces requested `openrouter/free` but returned three different model IDs: `meta/muse-ember-1.1:free`, `nvidia/nemotron-3.5-lightning:free`, and `nvidia/nemotron-3.5-super-vl:free`. Therefore, the baseline-versus-experiment outputs are real observations, but not a same-model controlled comparison. I changed the runner's default to the explicit model slug `meta/muse-ember-1.1:free` and documented that all three traces should use the same explicit `--model` value when rerun for a controlled comparison. The existing trace files remain unchanged historical evidence.
-
-### What would make me reconsider the diagnosis
-
-I would add a structured component-to-drawing record confirming the tag, unit, component subtype, drawing ID and revision; pin only the applicable governing rule; and rerun baseline and experiment with the same fixed model. If the correct rule is demonstrably present in context and the model still fails across a representative set of note-override cases, I would move rule application out of free-form generation and into deterministic rule evaluation/post-processing.
-
-## 5. System boundaries and production roadmap
-
-This assignment harness is a lexical BM25 diagnostic over Markdown excerpts. It is not a complete production document-retrieval architecture. The next engineering steps are:
-
-1. **Hybrid retrieval and reranking:** combine BM25 for exact engineering identifiers with dense embeddings for semantic paraphrases, then rerank candidates.
-2. **Layout- and revision-aware evidence:** retain drawing ID, revision, page number, General Notes region, OCR confidence and bounding-box coordinates on each chunk; return citations that open the source page/region.
-3. **Structured component linkage:** index detector/OCR outputs such as tag, component type, unit and revision association alongside document chunks so applicability is checked rather than inferred.
-4. **Authorization-scoped retrieval:** apply tenant, project and security filters before candidate retrieval/scoring; never globally pin notes across unrelated drawings or tenants.
-
-Exceptions (for example, “except bypass valves”), conflicting revisions and drawing-specific applicability also need explicit rule precedence and validation. The LLM should explain the evidence, not invent applicability or replace deterministic engineering rules.
-
-## 6. Reproduction
-
-From the repository root in PowerShell:
-
-```powershell
-python -m pytest -q polaris_assignment/test_rag_trace.py
-python polaris_assignment/rag_trace.py --self-test
-
-$env:OPENROUTER_API_KEY = "YOUR_OPENROUTER_API_KEY"
-$env:OPENROUTER_MODEL = "meta/muse-ember-1.1:free"
-
-python polaris_assignment/rag_trace.py --query "Which tag formats and loop number lengths are supported for FIT instrument tags?" --top-k 3 --model meta/muse-ember-1.1:free --out polaris_assignment/traces/good.json
-python polaris_assignment/rag_trace.py --query "What is the normalized tag number for BV-02206?" --top-k 1 --model meta/muse-ember-1.1:free --out polaris_assignment/traces/weak_baseline.json
-python polaris_assignment/rag_trace.py --query "What is the normalized tag number for BV-02206?" --top-k 1 --pin-notes --model meta/muse-ember-1.1:free --out polaris_assignment/traces/weak_experiment.json
+```text
+Synthetic multi-page PDF corpus
+        |
+        v
+PDF parsing (pypdf) + page-aware chunking
+        |
+        v
+Chunk metadata
+(doc_id, drawing_id, revision, status, page,
+ section_type, allowed_roles, text)
+        |
+        v
+Pre-retrieval filters
+(role/ACL + latest active revision)
+        |
+        v
+Parallel ranking
+BM25 keyword ranking + vector-similarity ranking
+        |
+        v
+Reciprocal Rank Fusion (RRF, k=60)
+        |
+        v
+Top-K evidence + optional drawing-scoped
+governing-rule pinning
+        |
+        v
+Evidence-delimited OpenRouter prompt
+        |
+        v
+Answer + evidence sufficiency + trace JSON
 ```
 
-The three committed JSON files are the historical runs analyzed above. Regenerating them with the explicit model slug will create a more controlled comparison; replace the historical evidence only after reviewing the new outputs. Keep `OPENROUTER_API_KEY` in the local environment and out of source control.
+### Retrieval details and honest scope
 
+- **BM25** helps match exact engineering identifiers such as `FIT`, `PT-208`, and `BV-02206`.
+- **Vector similarity** provides a second ranking. The committed evaluation trace uses `hashed-char-ngram-fallback`: a deterministic hashed character-ngram vectorizer. It is not a pretrained semantic embedding model.
+- **RRF** combines the two ranked lists using `1 / (60 + rank)` from each retriever. It fuses ranks; it does not understand engineering rule applicability.
+- **Optional semantic backend:** the code can use Sentence Transformers when explicitly enabled with `POLARIS_USE_SENTENCE_TRANSFORMERS=1`. That backend was not used for the committed evaluation numbers.
+- **Pre-filtering:** engineer-role ACL and latest drawing revision filters run before ranking. This prevents restricted or superseded chunks from occupying the normal retrieval window.
+- **Selective note pinning:** with pinning enabled, applicable `governing_rule` chunks for the active AFC drawing/revision are added to the top-K evidence. Consequently, the final context can contain more than K chunks.
+- **Generation:** retrieved PDF text is placed inside explicit evidence delimiters and treated as untrusted source content. The answer is generated through OpenRouter using one explicit model slug for the committed LLM evaluation: `meta/muse-ember-1.1:free`.
 
-## 7. PDF-backed hybrid retrieval extension
+This is a PDF-backed hybrid RAG evaluation harness, not a deployed production document platform. It does not yet provide a browser UI, persistent vector database, production identity integration, OCR for scanned PDFs, or a load-tested API service.
 
-The original three Markdown documents remain the source of the historical walkthrough traces above. A separate PDF-backed evaluation path was added so those observations are not silently replaced by newly generated sample data.
+## 3. The sample documents and why each exists
 
-- build_sample_pdfs.py generates four multi-page PDFs with visible RECREATED SAMPLE DATA watermarks: a tag-rule reference, PID-402 Rev A marked SUPERSEDED, PID-402 Rev B marked AFC with component register and governing notes on separate pages, and an admin-only commercial fixture.
-- retriever.py parses PDFs with page metadata and fuses BM25 and vector ranks using RRF (k=60). Sentence Transformers can be enabled explicitly; the offline default is a deterministic hashed character-ngram vector fallback, not a semantic embedding model.
-- Role ACL and latest-revision filters run before scoring. Selective note pinning is restricted to governing-rule chunks for an active AFC drawing/revision represented in the retrieved component context.
-- eval_suite.py --offline evaluates 12 golden queries and reports Context Recall@3, MRR, Context Precision@3, stale-revision leakage and ACL leakage for an intentionally unfiltered baseline versus the upgraded path.
-- Trace output records PDF parse, pre-filter, hybrid retrieval, LLM and total latency; token usage; and estimated cost only when explicit per-million token rates are configured. Langfuse integration is optional and degrades to local traces when unavailable.
+All PDFs are created by `build_sample_pdfs.py` and carry a visible `RECREATED SAMPLE DATA` watermark. Their purpose is to make the retrieval problem reproducible without exposing client documents.
 
-**Measurement integrity:** evaluation JSON is generated by running the harness; no metric values are fabricated in this report. Offline metrics are retrieval/security measurements, not formal RAGAS scores. Optional LLM probes expose a lexical faithfulness proxy and expected-term coverage, which must not be described as RAGAS. The hashed-ngram fallback is not equivalent to semantic embeddings. No concurrency load test, p95 latency SLA or production authorization deployment is claimed.
+| PDF | Contents | Why it is included |
+|---|---|---|
+| `ISA51_Tag_Standard_v2.pdf` (4 pages) | Synthetic tag families, loop-number rules, source-tag preservation, MBOM mapping, review rules and note precedence | Tests ordinary engineering-reference questions and source provenance |
+| `PID_402_RevA_Superseded.pdf` (2 pages) | Old component register and historical `129A-` note; status `SUPERSEDED` | Creates a stale-revision trap and tests version filtering |
+| `PID_402_RevB_AFC.pdf` (2 pages) | Active component register on page 1; General Notes NOTE 4 and NOTE 5 on page 2 | Tests retrieval across pages, governing-rule pinning and exceptions |
+| `Restricted_Client_Spec_v1.pdf` (2 pages) | Synthetic commercial values; admin-only access | Tests that an engineer cannot retrieve restricted material |
 
-**Reproduction:** install polaris_assignment/requirements.txt, run python polaris_assignment/build_sample_pdfs.py, then python -m pytest -q polaris_assignment/test_rag_trace.py and python polaris_assignment/eval_suite.py --offline. The generated traces/eval_metrics.json is the source of truth for the quantitative comparison. For optional answer probes, set a rotated OPENROUTER_API_KEY locally and run python polaris_assignment/eval_suite.py --with-llm --model meta/muse-ember-1.1:free. Never commit the key.
+The accompanying `documents.json` manifest assigns each PDF a document ID, drawing ID, revision, status, allowed roles and page section types. These fields are used by ingestion and pre-retrieval filtering; they are not decorative metadata.
 
-## 8. Production scaling considerations
+## 4. Walkthrough 1 — answer worked well (D02)
 
-For a real deployment, asynchronous workers should parse each uploaded PDF once and persist immutable document/revision metadata, page and bounding-box provenance, OCR confidence, and ACL labels. Retrieval should enforce project and role predicates at the storage/query layer before candidate scoring. Stateless FastAPI replicas, queue-based ingestion, bounded evidence windows, caching of embeddings and drawing-scoped governing rules, rate limits, and streaming generation are reasonable scale-out controls. Deterministic applicability checks must link tag, unit, subtype, drawing and revision before a note is applied. These are architecture recommendations, not benchmark results from this assignment fixture.
+**Question actually evaluated**
+
+> How is BV-02206 normalized before maintenance export on the active PID-402 drawing?
+
+**Configuration**
+
+- Dataset case: `D02`
+- Top-K: 3, engineer role, latest-revision filtering enabled, selective governing-note pinning enabled.
+- Retrieval: BM25 + hashed character-ngram vector similarity, fused with RRF (`k=60`).
+- Vector backend recorded in trace: `hashed-char-ngram-fallback`.
+- Returned OpenRouter model: `meta/muse-ember-1.1:free`.
+- Trace source: `traces/eval_metrics.json`, `upgraded_filtered_pinned.query_results[D02]`.
+
+**Retrieved evidence**
+
+The trace records these six selected chunk IDs (the three normal top-K results plus applicable pinned notes):
+
+1. `PID-402-REVB:p01:c02` — component register, page 1.
+2. `ISA51-TAG-V2:p02:c03` — tag-reference passage, page 2.
+3. `ISA51-TAG-V2:p03:c02` — tag-reference passage, page 3.
+4. `PID-402-REVB:p02:c02` — NOTE 4, page 2.
+5. `PID-402-REVB:p02:c03` — NOTE 5, page 2.
+6. `PID-402-REVB:p02:c01` — General Notes heading/context, page 2.
+
+The key source excerpts are:
+
+> COMPONENT: BV-02206 | UNIT: 129C | TYPE: Manual Isolation Valve | IN_HOLD_CLOUD: False  
+> — PID-402 Rev B, component register, page 1.
+
+> NOTE 4: Unless otherwise noted, all manual and isolation valves in Unit 129C inherit area prefix 129C- before the tag is exported to the maintenance system.  
+> — PID-402 Rev B, General Notes, page 2.
+
+> NOTE 5: Bypass valves are excluded from NOTE 4 and retain their drawing-specific tag unless another approved note applies.  
+> — PID-402 Rev B, General Notes, page 2.
+
+**Answer returned by OpenRouter (verbatim)**
+
+> **Answer:** On PID-402 Revision B, AFC, BV-02206 is listed as Unit 129C, Type: Manual Isolation Valve [PID-402-REVB:p01:c02, p.1]. NOTE 4 states manual and isolation valves in Unit 129C inherit area prefix `129C-` before maintenance-system export [PID-402-REVB:p02:c02, p.2]. Normalized tag: **129C-BV-02206**, with the original source tag preserved separately [ISA51-TAG-V2:p02:c03, p.2].
+>
+> **Evidence-sufficiency:** Sufficient on explicit links for drawing/revision, unit, and type. No explicit evidence links BV-02206 to the bypass-valve subtype excluded by NOTE 5 [PID-402-REVB:p02:c03, p.2]; applicability is based only on the explicit register fields, not inference from the BV prefix.
+
+**My judgment**
+
+This is the stronger result. The answer joins the component register on page 1 with the governing rule on page 2. It also acknowledges NOTE 5 rather than silently ignoring the exception. The register explicitly supplies the unit and component type, so the model does not need to infer applicability from the `BV` prefix.
+
+The trace reports expected-term coverage of 1.0 for this question. Its lexical faithfulness proxy is 0.575; that proxy is a simple token-overlap diagnostic, not a formal RAGAS faithfulness score. I would review the source citations and rule applicability rather than treating either proxy as a complete measure of answer quality.
+
+## 5. Walkthrough 2 — answer fell short (V02)
+
+**Question actually evaluated**
+
+> Does the active Revision B drawing replace the old 129A prefix note?
+
+**Configuration**
+
+Same top-K, role, latest-revision filter, pinning configuration, vector backend and returned model as D02.  
+Trace source: `traces/eval_metrics.json`, `upgraded_filtered_pinned.query_results[V02]`.
+
+**Retrieved evidence**
+
+The trace records:
+
+- `PID-402-REVB:p01:c02` — active Revision B component register, page 1.
+- `PID-402-REVB:p02:c01` — General Notes heading/context, page 2.
+- `PID-402-REVB:p02:c02` — NOTE 4, page 2.
+- `PID-402-REVB:p02:c03` — NOTE 5, page 2.
+- Three ISA reference chunks, including a rule requiring drawing ID, revision, unit and component applicability to be established before applying a note.
+
+The active document says:
+
+> DRAWING: PID-402 | REVISION: B | STATUS: AFC (Approved for Construction)  
+> — PID-402 Rev B, page 1.
+
+> NOTE 4: Unless otherwise noted, all manual and isolation valves in Unit 129C inherit area prefix 129C- before the tag is exported to the maintenance system.  
+> — PID-402 Rev B, page 2.
+
+The superseded Revision A PDF contains the historical passage:
+
+> NOTE 2: In this superseded sample revision, valves in Unit 129C used the historical area prefix 129A- before maintenance export.  
+> — PID-402 Rev A, page 2.
+
+**Important retrieval observation:** Revision A is not in the V02 retrieved context. The latest-revision pre-filter excludes it before scoring. This is expected behavior for a current-instruction query, but it limits the system's ability to answer a historical comparison question.
+
+**Answer returned by OpenRouter (verbatim)**
+
+> **Answer:** Cannot be determined from the supplied evidence.
+>
+> **Evidence-sufficiency:** Insufficient. The evidence establishes PID-402 Revision B, AFC [PID-402-REVB:p01:c02, page 1], with NOTE 4 stating manual and isolation valves in Unit 129C inherit prefix `129C-` [PID-402-REVB:p02:c02, page 2]. No chunk mentions a 129A prefix note or explicitly states Revision B supersedes/replaces it. The missing link is an explicit supersession statement connecting Revision B to the old 129A note.
+
+**My judgment**
+
+The answer's abstention is safer than claiming that Revision B formally supersedes a specific Revision A note without evidence. The first limitation is the retrieval policy: latest-only filtering removes Revision A before retrieval, although the question explicitly asks about an older instruction. The second limitation is the document metadata/content: the active document does not carry an explicit `supersedes_revision` or note-level replacement relationship.
+
+This is a different failure from D02. D02 needed a detached rule from another page in the same active revision; selective note pinning solved that evidence-discovery problem. V02 asks for a cross-revision relationship, which cannot be established from the active revision alone.
+
+### First experiment I would run next
+
+Add a separate, permission-checked revision-comparison path for questions containing terms such as “replace”, “supersede”, “previous revision” or “old note”. It would retrieve the active revision and its authorized predecessor, preserve their statuses, and compare the relevant note sections. I would add explicit manifest fields such as:
+
+```json
+{
+  "drawing_id": "PID-402",
+  "revision": "B",
+  "status": "AFC",
+  "supersedes_revision": "A",
+  "supersedes_note_ids": ["NOTE 2"]
+}
+```
+
+Then rerun V02 with the same model and compare the evidence and answer. The normal current-revision path would continue to exclude superseded material; only the explicit revision-comparison path would retrieve it. If both revisions are present and the model still cannot explain the relationship, I would implement deterministic note-diff/supersession resolution and use the LLM only to explain the result.
+
+## 6. Quantitative evaluation
+
+The committed `traces/eval_metrics.json` contains a 12-query offline retrieval/security benchmark. Ten queries have expected relevant documents and are used for Context Recall@3, MRR and Context Precision@3. Two version-trap queries measure stale-revision leakage; two ACL-trap queries measure restricted-document leakage.
+
+| Metric | Unfiltered hybrid baseline | Upgraded hybrid path |
+|---|---:|---:|
+| Context Recall@3 (10 relevance queries) | 100% | 100% |
+| MRR (10 relevance queries) | 0.7667 | 0.9500 |
+| Context Precision@3 (10 relevance queries) | 60.00% | 79.83% |
+| Stale-revision leakage (version traps) | 100% | 0% |
+| ACL leakage (ACL traps) | 100% | 0% |
+
+**What the comparison means:** both modes use BM25 + vector-rank fusion. The baseline intentionally disables pre-retrieval filtering and governing-note pinning. The upgraded path applies engineer-role ACL and latest-revision filters before scoring, then selectively pins applicable governing notes. Recall remains 100% on this small fixture, while ranking quality improves and the two security/version leakage checks fall to zero on the defined trap cases.
+
+**Measurement limits:** these are deterministic results on four synthetic PDFs and 12 authored questions, not a production benchmark. The vector backend recorded in the evaluation is the hashed character-ngram fallback, not MiniLM or another semantic embedding model. The lexical faithfulness proxy and expected-term coverage in optional LLM probes are not formal RAGAS metrics or human evaluation. No concurrency load test, p95 SLA, or production ACL deployment is claimed.
+
+## 7. Observability, limitations and production direction
+
+Each trace records the query, selected chunk IDs and text, complete ranking information, vector backend, pre-filter and retrieval timing, PDF parsing time, LLM timing when generated, token usage, model ID and answer. OpenRouter cost is recorded only when explicit per-token pricing is configured. Langfuse is optional and should degrade to local JSON traces when credentials are absent.
+
+The current package is a focused, reproducible assignment harness. Production hardening would include:
+
+1. OCR and layout-aware extraction for scanned PDFs, including bounding boxes and extraction confidence.
+2. Persistent storage such as PostgreSQL/pgvector or Qdrant, with database-enforced project and role predicates.
+3. Immutable revision lineage and explicit supersession relationships.
+4. Component-to-drawing linkage checks before applying General Notes, including exception handling such as NOTE 5.
+5. A FastAPI service and React/TypeScript interface for document upload, cited answers and source-page navigation.
+6. Background ingestion workers, idempotent imports, bounded context, caching, rate limits and load testing.
+
+These are proposed production steps, not features or performance guarantees claimed by this assignment.
+
+## 8. Reproduction
+
+From the repository root in Windows PowerShell:
+
+```powershell
+python -m pip install -r polaris_assignment/requirements.txt
+python polaris_assignment/build_sample_pdfs.py
+python -m pytest -q polaris_assignment/test_rag_trace.py
+python polaris_assignment/eval_suite.py --offline
+
+# Optional: regenerates the 12 upgraded-path LLM probes.
+# Keep the key local; never commit it.
+$env:OPENROUTER_API_KEY = "YOUR_OPENROUTER_API_KEY"
+python polaris_assignment/eval_suite.py --with-llm --model meta/muse-ember-1.1:free
+
+# Export the reviewed Markdown report to PDF.
+python polaris_assignment/export_assignment_pdf.py
+```
+
+The committed `traces/eval_metrics.json` is the source of the metrics in this report. Re-running the LLM evaluation may produce different wording or outputs; replace quoted answers only after inspecting the newly generated JSON. Keep `OPENROUTER_API_KEY` in the local environment and out of source control.
