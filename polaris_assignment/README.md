@@ -10,6 +10,8 @@ From the repository root:
     python polaris_assignment/build_sample_pdfs.py
     python -m pytest -q polaris_assignment/test_rag_trace.py
     python polaris_assignment/eval_suite.py --offline
+    # Optional: requires OPENROUTER_API_KEY; uses the same explicit model slug
+    python polaris_assignment/eval_suite.py --with-llm --model meta/muse-ember-1.1:free
 
 The PDF builder creates four watermarked synthetic multi-page documents and a documents.json manifest: a four-page ISA-style tag fixture; PID-402 Rev A marked SUPERSEDED with the obsolete 129A- note; PID-402 Rev B marked AFC with component data on page 1 and governing General Notes on page 2; and an admin-only synthetic commercial schedule. These are recreated sample data, not real client drawings or official standards.
 
@@ -21,7 +23,7 @@ Selective note pinning only adds governing_rule chunks for the same active AFC d
 
 ## Evaluation
 
-eval_suite.py --offline writes traces/eval_metrics.json with Context Recall@3, MRR, stale-revision leakage and ACL leakage for an intentionally unfiltered baseline and the upgraded path. These are deterministic retrieval/security metrics, not RAGAS or LLM-as-judge scores. Do not hand-author metric values.
+eval_suite.py --offline writes traces/eval_metrics.json with Context Recall@3, MRR, Context Precision@3, stale-revision leakage and ACL leakage for an intentionally unfiltered baseline and the upgraded path. These are deterministic retrieval/security metrics, not RAGAS or LLM-as-judge scores. Do not hand-author metric values. Optional --with-llm runs 12 OpenRouter answer probes and records an explicitly labelled lexical faithfulness proxy plus expected-term coverage; this is not formal RAGAS.
 
 ## Production considerations
 
