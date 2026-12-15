@@ -43,3 +43,9 @@ def test_latest_revision_wins_even_if_both_are_marked_active(tmp_path):
     eligible=prefilter(revised,role="engineer",latest_only=True)
     assert any(x.doc_id=="PID-402-REVB" for x in eligible)
     assert not any(x.doc_id=="PID-402-REVA" for x in eligible)
+
+def test_committed_pdf_fixtures_are_parseable():
+    chunks,_=load_pdf_chunks(ROOT/"pdfs")
+    assert len(chunks)>=10
+    assert any(x.doc_id=="PID-402-REVB" and x.page_number==2 and x.section_type=="governing_rule" for x in chunks)
+    assert any(x.doc_id=="RESTRICTED-CLIENT-V1" and "admin" in x.allowed_roles and "engineer" not in x.allowed_roles for x in chunks)
