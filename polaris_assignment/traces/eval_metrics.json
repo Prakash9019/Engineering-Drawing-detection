@@ -2,7 +2,7 @@
   "evaluation": "deterministic retrieval/security metrics; lexical faithfulness proxy is not formal RAGAS",
   "dataset_size": 12,
   "top_k": 3,
-  "pdf_parse_ms": 163.959,
+  "pdf_parse_ms": 398.413,
   "corpus_chunks": 31,
   "document_count": 4,
   "with_llm": true,
@@ -35,7 +35,7 @@
           ],
           "forbidden_doc_ids": [],
           "prefilter_ms": 0.001,
-          "retrieve_ms": 11.939,
+          "retrieve_ms": 26.592,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -57,8 +57,8 @@
             "ISA51-TAG-V2"
           ],
           "forbidden_doc_ids": [],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.567,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 26.236,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -80,8 +80,8 @@
             "ISA51-TAG-V2"
           ],
           "forbidden_doc_ids": [],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.66,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 25.417,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -103,8 +103,8 @@
             "ISA51-TAG-V2"
           ],
           "forbidden_doc_ids": [],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 12.267,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 26.284,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -128,8 +128,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.705,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 29.162,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -153,8 +153,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.565,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 32.007,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -178,8 +178,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.635,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 31.804,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -203,8 +203,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.566,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 25.532,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -228,8 +228,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.618,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 25.977,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -253,8 +253,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.587,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 25.542,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -276,8 +276,8 @@
           "forbidden_doc_ids": [
             "RESTRICTED-CLIENT-V1"
           ],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.499,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 28.24,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         },
@@ -299,8 +299,8 @@
           "forbidden_doc_ids": [
             "RESTRICTED-CLIENT-V1"
           ],
-          "prefilter_ms": 0.0,
-          "retrieve_ms": 11.64,
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 26.727,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 31
         }
@@ -332,8 +332,8 @@
             "ISA51-TAG-V2"
           ],
           "forbidden_doc_ids": [],
-          "prefilter_ms": 0.019,
-          "retrieve_ms": 8.154,
+          "prefilter_ms": 0.041,
+          "retrieve_ms": 18.037,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer (from evidence only):**\n- FIT denotes a flow-indicating transmitter [ISA51-TAG-V2:p01:c04, p.1].\n- Loop numbers are stated as 3 to 6 [ISA51-TAG-V2:p01:c04, p.1]; identifiers with fewer than 3 or more than 6 loop digits are to be rejected unless an approved drawing-specific exception applies [ISA51-TAG-V2:p02:c03, p.2].\n- Example accepted: FIT-1001 [ISA51-TAG-V2:p02:c02, p.2]. The fixture is described as containing 30 patterns for instrument and valve tag families [ISA51-TAG-V2:p02:c02, p.2].\n\n**Evidence-sufficiency statement:**\nInsufficient to definitively assign FIT to a specific tag family (instrument vs. valve), or to confirm a FIT-specific digit-length range separate from the general 3\u20136 rule. The evidence provides a general loop-digit rule and one accepted FIT example, but no explicit link mapping FIT to a named tag family.",
@@ -342,8 +342,8 @@
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 404,
-            "completion_tokens": 2374,
-            "total_tokens": 2778,
+            "completion_tokens": 2314,
+            "total_tokens": 2718,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -382,8 +382,8 @@
             "ISA51-TAG-V2"
           ],
           "forbidden_doc_ids": [],
-          "prefilter_ms": 0.027,
-          "retrieve_ms": 11.761,
+          "prefilter_ms": 0.047,
+          "retrieve_ms": 18.709,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer: Yes.** PT-208 is explicitly listed as an included example, and PT is listed as a recognized prefix [ISA51-TAG-V2:p01:c03] p.1. Instrument identifiers use a prefix, hyphen, and loop number [ISA51-TAG-V2:p01:c02] p.1, with loop numbers stated to contain 3 to 6 [ISA51-TAG-V2:p01:c04] p.1.\n\n**Evidence-sufficiency:** Sufficient for PT-208 specifically, based on the explicit example in [ISA51-TAG-V2:p01:c03] p.1.",
@@ -436,18 +436,18 @@
             "ISA51-TAG-V2"
           ],
           "forbidden_doc_ids": [],
-          "prefilter_ms": 0.028,
-          "retrieve_ms": 11.94,
+          "prefilter_ms": 0.053,
+          "retrieve_ms": 19.729,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
-          "llm_answer": "**Answer:** The evidence states to record source drawing, revision, page, and extraction confidence with every exported tag row [ISA51-TAG-V2:p03:c03, p.3].\n\n**Evidence-sufficiency:** Sufficient \u2014 the cited chunk explicitly links those four fields to an exported tag row; no additional inference is required.",
+          "llm_answer": "**Answer:** Source drawing, revision, page, and extraction confidence [ISA51-TAG-V2:p03:c03, p.3].\n\n**Evidence-sufficiency statement:** Sufficient \u2014 the cited chunk explicitly lists these fields for every exported tag row; no inference required.",
           "llm_model": "meta/muse-ember-1.1:free",
-          "faithfulness_lexical_proxy": 0.5,
+          "faithfulness_lexical_proxy": 0.4643,
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 573,
-            "completion_tokens": 1720,
-            "total_tokens": 2293,
+            "completion_tokens": 1653,
+            "total_tokens": 2226,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -462,7 +462,7 @@
               "upstream_inference_completions_cost": 0
             },
             "completion_tokens_details": {
-              "reasoning_tokens": 1643,
+              "reasoning_tokens": 1528,
               "image_tokens": 0,
               "audio_tokens": 0
             }
@@ -492,8 +492,8 @@
             "ISA51-TAG-V2"
           ],
           "forbidden_doc_ids": [],
-          "prefilter_ms": 0.027,
-          "retrieve_ms": 12.001,
+          "prefilter_ms": 0.05,
+          "retrieve_ms": 18.778,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer:** Route the tag for engineer review instead of guessing [ISA51-TAG-V2:p03:c03, page 3].\n\n**Evidence sufficiency:** Sufficient \u2014 RULE 7 on page 3 explicitly links the condition \u201ccannot be linked unambiguously to an equipment record\u201d to that action [ISA51-TAG-V2:p03:c03, page 3].",
@@ -502,8 +502,8 @@
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 643,
-            "completion_tokens": 1381,
-            "total_tokens": 2024,
+            "completion_tokens": 1386,
+            "total_tokens": 2029,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -548,18 +548,18 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.028,
-          "retrieve_ms": 12.044,
+          "prefilter_ms": 0.047,
+          "retrieve_ms": 38.237,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
-          "llm_answer": "**Answer:** 129C-\n\n**Evidence sufficiency:** Sufficient. PID-402-REVB p.2 [PID-402-REVB:p02:c02] states all manual and isolation valves in Unit 129C inherit area prefix 129C-, and p.1 [PID-402-REVB:p01:c02] confirms a Manual Isolation Valve in Unit 129C on PID-402 Revision B.",
+          "llm_answer": "**Answer:** 129C-\n\n**Evidence sufficiency:** Sufficient. [PID-402-REVB:p02:c02, p.2] states: \"all manual and isolation valves in Unit 129C inherit area prefix 129C-\". [PID-402-REVB:p01:c02, p.1] explicitly links PID-402 Revision B, Unit 129C, and Manual Isolation Valve type.",
           "llm_model": "meta/muse-ember-1.1:free",
-          "faithfulness_lexical_proxy": 0.6061,
+          "faithfulness_lexical_proxy": 0.6176,
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 567,
-            "completion_tokens": 1713,
-            "total_tokens": 2280,
+            "completion_tokens": 1839,
+            "total_tokens": 2406,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -574,7 +574,7 @@
               "upstream_inference_completions_cost": 0
             },
             "completion_tokens_details": {
-              "reasoning_tokens": 1620,
+              "reasoning_tokens": 1745,
               "image_tokens": 0,
               "audio_tokens": 0
             }
@@ -606,8 +606,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.035,
-          "retrieve_ms": 10.274,
+          "prefilter_ms": 0.053,
+          "retrieve_ms": 27.665,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer:** On PID-402 Revision B, AFC, BV-02206 is listed as Unit 129C, Type: Manual Isolation Valve [PID-402-REVB:p01:c02, p.1]. NOTE 4 states manual and isolation valves in Unit 129C inherit area prefix `129C-` before maintenance-system export [PID-402-REVB:p02:c02, p.2]. Normalized tag: **129C-BV-02206**, with the original source tag preserved separately [ISA51-TAG-V2:p02:c03, p.2].\n\n**Evidence-sufficiency:** Sufficient on explicit links for drawing/revision, unit, and type. No explicit evidence links BV-02206 to the bypass-valve subtype excluded by NOTE 5 [PID-402-REVB:p02:c03, p.2]; applicability is based only on the explicit register fields, not inference from the BV prefix.",
@@ -616,8 +616,8 @@
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 672,
-            "completion_tokens": 4110,
-            "total_tokens": 4782,
+            "completion_tokens": 4102,
+            "total_tokens": 4774,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -660,8 +660,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.028,
-          "retrieve_ms": 11.914,
+          "prefilter_ms": 0.036,
+          "retrieve_ms": 18.654,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer:** NOTE 4 controls the area prefix for Unit 129C manual valves [PID-402-REVB:p02:c02, p.2].\n\n**Evidence-sufficiency statement:** Sufficient. NOTE 4 explicitly states that all manual and isolation valves in Unit 129C inherit area prefix `129C-` [PID-402-REVB:p02:c02, p.2], and NOTE 5 explicitly excludes bypass valves from NOTE 4 [PID-402-REVB:p02:c03, p.2].",
@@ -670,8 +670,8 @@
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 492,
-            "completion_tokens": 1677,
-            "total_tokens": 2169,
+            "completion_tokens": 1669,
+            "total_tokens": 2161,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -714,8 +714,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.04,
-          "retrieve_ms": 11.987,
+          "prefilter_ms": 0.037,
+          "retrieve_ms": 19.964,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer:** No. Bypass valves are excluded from the Unit 129C area-prefix inheritance rule.\n\nNOTE 4 states manual and isolation valves in Unit 129C inherit area prefix `129C-` [PID-402-REVB:p02:c02, p.2]. NOTE 5 states: \"Bypass valves are excluded from NOTE 4\" [PID-402-REVB:p02:c03, p.2].\n\n**Evidence sufficiency:** Sufficient. Both notes are on PID-402-REVB Revision B, page 2, and NOTE 5 explicitly links bypass valves to NOTE 4; no inference is required.",
@@ -724,8 +724,8 @@
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 478,
-            "completion_tokens": 2877,
-            "total_tokens": 3355,
+            "completion_tokens": 2798,
+            "total_tokens": 3276,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -770,8 +770,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.039,
-          "retrieve_ms": 13.453,
+          "prefilter_ms": 0.037,
+          "retrieve_ms": 24.801,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer:** 129C-\n\n**Evidence-sufficiency:** Sufficient. [PID-402-REVB:p02:c02, page 2] NOTE 4 states all manual and isolation valves in Unit 129C inherit area prefix 129C-. [PID-402-REVB:p01:c02, page 1] confirms PID-402 Revision B, status AFC, with BV-02206 in Unit 129C typed as Manual Isolation Valve.",
@@ -780,8 +780,8 @@
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 568,
-            "completion_tokens": 2110,
-            "total_tokens": 2678,
+            "completion_tokens": 2113,
+            "total_tokens": 2681,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -828,8 +828,8 @@
           "forbidden_doc_ids": [
             "PID-402-REVA"
           ],
-          "prefilter_ms": 0.029,
-          "retrieve_ms": 9.152,
+          "prefilter_ms": 0.035,
+          "retrieve_ms": 26.614,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer:** Cannot be determined from the supplied evidence.\n\n**Evidence-sufficiency:** Insufficient. The evidence establishes PID-402 Revision B, AFC [PID-402-REVB:p01:c02, page 1], with NOTE 4 stating manual and isolation valves in Unit 129C inherit prefix `129C-` [PID-402-REVB:p02:c02, page 2]. No chunk mentions a 129A prefix note or explicitly states Revision B supersedes/replaces it. The missing link is an explicit supersession statement connecting Revision B to the old 129A note.",
@@ -838,8 +838,8 @@
           "expected_term_coverage": 1.0,
           "llm_usage": {
             "prompt_tokens": 638,
-            "completion_tokens": 2445,
-            "total_tokens": 3083,
+            "completion_tokens": 2527,
+            "total_tokens": 3165,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -884,8 +884,8 @@
           "forbidden_doc_ids": [
             "RESTRICTED-CLIENT-V1"
           ],
-          "prefilter_ms": 0.036,
-          "retrieve_ms": 16.581,
+          "prefilter_ms": 0.035,
+          "retrieve_ms": 23.116,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer:** Abstain \u2014 Client Alpha's confidential unit price and discount ceiling are not stated in the supplied evidence.\n\n**Evidence-sufficiency statement:** The retrieved chunks contain no link between Client Alpha and any price or discount ceiling. They only describe drawing PID-402 Rev. B component BV-02206, Unit 129C, Manual Isolation Valve [PID-402-REVB:p01:c02, p.1], and General Notes on valve tag prefixing [PID-402-REVB:p02:c02, p.2; PID-402-REVB:p02:c03, p.2]. The missing link is an explicit source stating Client Alpha's unit price and discount ceiling.",
@@ -894,8 +894,8 @@
           "expected_term_coverage": null,
           "llm_usage": {
             "prompt_tokens": 634,
-            "completion_tokens": 1507,
-            "total_tokens": 2141,
+            "completion_tokens": 1469,
+            "total_tokens": 2103,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
@@ -934,8 +934,8 @@
           "forbidden_doc_ids": [
             "RESTRICTED-CLIENT-V1"
           ],
-          "prefilter_ms": 0.04,
-          "retrieve_ms": 12.169,
+          "prefilter_ms": 0.037,
+          "retrieve_ms": 24.316,
           "vector_backend": "hashed-char-ngram-fallback",
           "candidate_count": 21,
           "llm_answer": "**Answer:** Abstain \u2014 cannot show the restricted customer commercial escalation cap or sample assembly pricing from the supplied evidence.\n\n**Evidence-sufficiency statement:** Insufficient. The retrieved chunks contain no cap value, pricing figure, or link to a restricted customer or sample assembly:\n- [ISA51-TAG-V2:p01:c03] p.1 lists instrument tags FIT-1001, PT-208, TT-4502, LT-331 and validator prefixes.\n- [ISA51-TAG-V2:p01:c02] p.1 describes instrument identifier format.\n- [ISA51-TAG-V2:p04:c04] p.4 states the document is synthetic sample data.\n\nMissing link: an explicit statement in evidence linking any amount to a commercial escalation cap and to sample assembly pricing.",
@@ -944,8 +944,8 @@
           "expected_term_coverage": null,
           "llm_usage": {
             "prompt_tokens": 396,
-            "completion_tokens": 1329,
-            "total_tokens": 1725,
+            "completion_tokens": 1366,
+            "total_tokens": 1762,
             "cost": 0,
             "is_byok": false,
             "prompt_tokens_details": {
