@@ -28,3 +28,11 @@ eval_suite.py --offline writes traces/eval_metrics.json with Context Recall@3, M
 ## Production considerations
 
 A production system should use asynchronous PDF ingestion, immutable revision records, database-enforced ACL predicates before retrieval, drawing/page/bounding-box citations, and deterministic component-to-drawing applicability checks. Stateless API replicas, bounded context windows, caching, rate limits and queued ingestion are scaling options. No concurrency load test or p95 SLA is claimed by this fixture.
+
+## Assignment report export
+
+After reviewing the regenerated eval metrics and updating POLARIS_ASSIGNMENT.md with the measured values, regenerate the submission PDF from the Markdown:
+
+    python polaris_assignment/export_assignment_pdf.py
+
+The exporter writes Loka_Surya_Prakash_Pentakota_Polaris_Aviation_RAG_Assignment.pdf beside the report. Review page count and layout before emailing it.
