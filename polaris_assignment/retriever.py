@@ -97,9 +97,21 @@ def hybrid_retrieve(query,chunks,top_k=3,role="engineer",latest_only=True,pin_no
   all_rows.append({**c.public(),"rank":rank,"rrf_score":round(score,8),"bm25_rank":br[c.chunk_id],"bm25_score":round(bs[c.chunk_id],6),"vector_rank":dr[c.chunk_id],"vector_score":round(vs[c.chunk_id],6),"pinned":False})
  selected=[dict(x) for x in all_rows[:top_k]]
  if pin_notes:
-  selected_ids={x["chunk_id"] for x in selected}; scopes={(x["drawing_id"],x["revision"]) for x in selected if x["drawing_id"] and x["status"]=="AFC"}
+  selected_ids={x["chunk_id"] for x in selected}
+  scopes={(x["drawing_id"],x["revision"]) for x in selected if x["drawing_id"] and x["status"]=="AFC"}
+  # If top-k contains no component-register chunk, use the best lexical component match.
+  # This keeps note pinning drawing-scoped without requiring the note itself to win top-k.
+  if not scopes:
+   component_matches=[x for x in all_rows if x["section_type"]=="component_register" and x["status"]=="AFC" and x["drawing_id"] and x["bm25_score"]>0]
+   if component_matches:
+    best=component_matches[0]
+    scopes={(best["drawing_id"],best["revision"])}
   for item in all_rows:
-   if item["section_type"]=="governing_rule" and item["status"]=="AFC" and (item["drawing_id"],item["revision"]) in scopes and item["chunk_id"] not in selected_ids:
-    selected.append(dict(item,pinned=True)); selected_ids.add(item["chunk_id"])
+   if item["section_type"]=="governing_rule" and item["status"]=="AFC" and (item["drawing_id"],item["revision"]) in scopes:
+    if item["chunk_id"] not in selected_ids:
+     selected.append(dict(item,pinned=True)); selected_ids.add(item["chunk_id"])
+    else:
+     for chosen in selected:
+      if chosen["chunk_id"]==item["chunk_id"]: chosen["pinned"]=True
  ret_ms=(time.perf_counter()-t)*1000
  return {"candidates":candidates,"retrieved_chunks":selected,"all_ranked_scores":all_rows,"prefilter_ms":round(pre_ms,3),"retrieve_ms":round(ret_ms,3),"vector_backend":backend,"candidate_count":len(candidates)}
