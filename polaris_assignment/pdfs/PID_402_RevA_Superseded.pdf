@@ -1,43 +1,93 @@
 %PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<<
+/F1 2 0 R /F2 3 0 R
+>>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
 endobj
 3 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
 endobj
 4 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+<<
+/Contents 9 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
 endobj
 5 0 obj
-<< /Length 355 >>
-stream
-BT /F1 9 Tf 48 790 Td 13 TL ([RECREATED SAMPLE DATA - SYNTHETIC FIXTURE]) Tj T* (PID-402 component register - Revision A) Tj T* (DRAWING: PID-402 | REVISION: A | STATUS: SUPERSEDED) Tj T* (COMPONENT: BV-02206 | UNIT: 129C | TYPE: Manual Isolation Valve) Tj T* (This older fixture is retained only to test stale-revision filtering.) Tj T* (Page 1) Tj T* ET
-endstream
+<<
+/Contents 10 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
 endobj
 6 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+<<
+/PageMode /UseNone /Pages 8 0 R /Type /Catalog
+>>
 endobj
 7 0 obj
-<< /Length 313 >>
+<<
+/Author (\(anonymous\)) /CreationDate (D:20261215080842+05'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20261215080842+05'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (\(unspecified\)) /Title (\(anonymous\)) /Trapped /False
+>>
+endobj
+8 0 obj
+<<
+/Count 2 /Kids [ 4 0 R 5 0 R ] /Type /Pages
+>>
+endobj
+9 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 594
+>>
 stream
-BT /F1 9 Tf 48 790 Td 13 TL ([RECREATED SAMPLE DATA - SYNTHETIC FIXTURE]) Tj T* (General Notes - Revision A) Tj T* (NOTE 2: Superseded sample revision used historical area prefix 129A- for Unit 129C valves.) Tj T* (This obsolete note conflicts with active Revision B and must not be used.) Tj T* (Page 2) Tj T* ET
-endstream
+Gat=f?Z2Df'ZJu$.F)E^.3:BsD":&J(EkYhJWjj&p4+nGAKoJ%X]h\GIYO^JM^l-7OLXkp^=PTA@g^D,FSKbb^nno7Y8!3em6D]O5[?[UakmE`b]S:ECAG_e`n9W*6P"h5>C>EN4%tq]LJug#D(Zs08,B.o\G23/Gq&nB6Y+"g\WR4#(#UHL*:ZWEJ>nu/nKNje9VZi`0Fb0Zr:LB]&(KeA']N<GpF+>I$Pip7Z,CmL'.h0M[d2R((aC*bPRh$PA(BE!Y1OqtbIf9-Uqm,Eih<u"oZ>3&K3ZD&\&I$n,i<CaPE'QN`NdB*<!Zi]HPWl&l5K=ifc&#Zn8u%Wl0%^Pdm7K`qR]uX;)i\LL2D@KXXd\"B_9#P45E#WR-ORC/a<\ZIgiMZ3+A\.I09)uMb2k<O2i:iO.OVcK)9)+h*bDQMJ'rh-Y+]'lYM;lS]EXOTa]h0CPe,"bZDtu(!B_(E4MB?N*2`<=N?Oq;!-*K6@DYj%*Q;pb=b7*Glq>*i[->Ip"O#Ki#a1B2s-t$]I=6K?^i-T95XSh3bV-Fmdd+#^JS(o,J"eaDEG42?L$dbDc`1CrhA,11K$pG!S,'VYQ~>endstream
+endobj
+10 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 620
+>>
+stream
+Gasak?#S1G'RfGR30+4t'B_HiAS\4oND_MV*e4JSFgn$n.?;lZs.8P`PcgH3'Id+hn%&1?R)>\[&-$AH>RS4EaME:\20d2/Lg(R&oR"Lh5702#mU`@6SuT=C%2^1dK4HMs,3Y75L\$=^K-Wn.A*0fD@/R\hDTX.>`<:D\Vo<M(8M5&]nGNL]cN6,jQ6skSZ[#E4ZhY<!1B0i:k8T4a&9$A?(3r$#3A0W)=r`BoQ(EZ!d0_*66t$YBpK="34;iD"mBq@=[]ZiJ)enRIANn)EI^6XaB:I3O7=N+:+MAW!OS9+])<)%7G_1U-VeMG@M*9u)4<jOag)I1*jS:6nd*6VIo>+qoG?W!bV3R/Pk,hY>_7*>0lE5"^nn2`F?6#i?`@j/H=KaG@89Hh'_h/78ZR\ql'-;+K7uSn?!r`GK2!b=Tg%AQ\3jhj9FE4^)'[2^447$La,;$=C=']$VL"Qo]l6W5-JSf2fMBkii,dp0>.]t58_G[L?UTflg[Rs1uSYGZZ(@#Vg)TuHr--i7bc/Y5UZ#J^VA_/i_.VK.mFKeY;]qh$sCA+T0D2hfN($XAg[f>p0L=@_iqT_,IWB&%c*NIs5V(Hu@=jpH<\h@&koEWlup6k~>endstream
 endobj
 xref
-0 8
+0 11
 0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000121 00000 n 
-0000000191 00000 n 
-0000000317 00000 n 
-0000000723 00000 n 
-0000000849 00000 n 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000728 00000 n 
+0000000796 00000 n 
+0000001076 00000 n 
+0000001141 00000 n 
+0000001825 00000 n 
 trailer
-<< /Size 8 /Root 1 0 R >>
+<<
+/ID 
+[<925db83b90b667ceae89c1779802fd67><925db83b90b667ceae89c1779802fd67>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 7 0 R
+/Root 6 0 R
+/Size 11
+>>
 startxref
-1213
+2536
 %%EOF

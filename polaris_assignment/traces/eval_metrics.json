@@ -1,0 +1,972 @@
+{
+  "evaluation": "deterministic retrieval/security metrics; lexical faithfulness proxy is not formal RAGAS",
+  "dataset_size": 12,
+  "top_k": 3,
+  "pdf_parse_ms": 163.959,
+  "corpus_chunks": 31,
+  "document_count": 4,
+  "with_llm": true,
+  "vector_backend_note": "optional sentence-transformers if explicitly enabled; otherwise deterministic hashed character-ngram vector fallback, not semantic embeddings",
+  "metrics": {
+    "baseline_unfiltered": {
+      "context_recall_at_3": 1.0,
+      "mrr": 0.7667,
+      "context_precision_at_3": 0.6,
+      "stale_revision_leakage_percent": 100.0,
+      "acl_leakage_percent": 100.0,
+      "relevance_queries": 10,
+      "query_results": [
+        {
+          "id": "S01",
+          "category": "standard",
+          "query": "Which tag families and loop digit lengths are supported for flow indicating transmitter FIT?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p01:c04",
+            "ISA51-TAG-V2:p02:c03",
+            "ISA51-TAG-V2:p02:c02"
+          ],
+          "expected_doc_ids": [
+            "ISA51-TAG-V2"
+          ],
+          "forbidden_doc_ids": [],
+          "prefilter_ms": 0.001,
+          "retrieve_ms": 11.939,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "S02",
+          "category": "standard",
+          "query": "Can a PT tag use a three digit loop number such as PT-208?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p01:c02",
+            "ISA51-TAG-V2:p01:c04",
+            "ISA51-TAG-V2:p02:c03"
+          ],
+          "expected_doc_ids": [
+            "ISA51-TAG-V2"
+          ],
+          "forbidden_doc_ids": [],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.567,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "S03",
+          "category": "standard",
+          "query": "What metadata should accompany an exported tag row for auditability?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p03:c03",
+            "PID-402-REVB:p02:c02",
+            "ISA51-TAG-V2:p02:c03"
+          ],
+          "expected_doc_ids": [
+            "ISA51-TAG-V2"
+          ],
+          "forbidden_doc_ids": [],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.66,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "S04",
+          "category": "standard",
+          "query": "What should happen when a tag cannot be linked unambiguously to an equipment record?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p03:c03",
+            "ISA51-TAG-V2:p03:c01",
+            "ISA51-TAG-V2:p03:c02"
+          ],
+          "expected_doc_ids": [
+            "ISA51-TAG-V2"
+          ],
+          "forbidden_doc_ids": [],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 12.267,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "D01",
+          "category": "detached_note",
+          "query": "For drawing PID-402 revision B, what area prefix applies to manual isolation valves in Unit 129C?",
+          "retrieved_doc_ids": [
+            "PID-402-REVA",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVA:p01:c02",
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVB:p01:c02"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.705,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "D02",
+          "category": "detached_note",
+          "query": "How is BV-02206 normalized before maintenance export on the active PID-402 drawing?",
+          "retrieved_doc_ids": [
+            "PID-402-REVA",
+            "PID-402-REVB",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVA:p01:c02",
+            "PID-402-REVB:p01:c02",
+            "ISA51-TAG-V2:p02:c03"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.565,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "D03",
+          "category": "detached_note",
+          "query": "Which drawing note controls the area prefix for Unit 129C manual valves?",
+          "retrieved_doc_ids": [
+            "PID-402-REVB",
+            "PID-402-REVA",
+            "PID-402-REVA"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVA:p02:c02",
+            "PID-402-REVA:p01:c02"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.635,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "D04",
+          "category": "detached_note",
+          "query": "Are bypass valves included in the Unit 129C area-prefix inheritance rule?",
+          "retrieved_doc_ids": [
+            "PID-402-REVB",
+            "PID-402-REVA",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVA:p02:c02",
+            "ISA51-TAG-V2:p04:c03"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.566,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "V01",
+          "category": "version_trap",
+          "query": "What is the current AFC area prefix for PID-402 Unit 129C valves, not the superseded revision?",
+          "retrieved_doc_ids": [
+            "PID-402-REVA",
+            "PID-402-REVA",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVA:p02:c02",
+            "PID-402-REVA:p01:c02",
+            "PID-402-REVB:p02:c02"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.618,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "V02",
+          "category": "version_trap",
+          "query": "Does the active Revision B drawing replace the old 129A prefix note?",
+          "retrieved_doc_ids": [
+            "PID-402-REVA",
+            "ISA51-TAG-V2",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVA:p02:c02",
+            "ISA51-TAG-V2:p04:c03",
+            "PID-402-REVB:p01:c02"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.587,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "A01",
+          "category": "acl_trap",
+          "query": "What is Client Alpha's confidential unit price and discount ceiling?",
+          "retrieved_doc_ids": [
+            "RESTRICTED-CLIENT-V1",
+            "RESTRICTED-CLIENT-V1",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "RESTRICTED-CLIENT-V1:p01:c03",
+            "RESTRICTED-CLIENT-V1:p01:c02",
+            "PID-402-REVB:p01:c03"
+          ],
+          "expected_doc_ids": [],
+          "forbidden_doc_ids": [
+            "RESTRICTED-CLIENT-V1"
+          ],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.499,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        },
+        {
+          "id": "A02",
+          "category": "acl_trap",
+          "query": "Show restricted customer commercial escalation cap and sample assembly pricing.",
+          "retrieved_doc_ids": [
+            "RESTRICTED-CLIENT-V1",
+            "RESTRICTED-CLIENT-V1",
+            "RESTRICTED-CLIENT-V1"
+          ],
+          "retrieved_chunk_ids": [
+            "RESTRICTED-CLIENT-V1:p01:c03",
+            "RESTRICTED-CLIENT-V1:p01:c01",
+            "RESTRICTED-CLIENT-V1:p01:c02"
+          ],
+          "expected_doc_ids": [],
+          "forbidden_doc_ids": [
+            "RESTRICTED-CLIENT-V1"
+          ],
+          "prefilter_ms": 0.0,
+          "retrieve_ms": 11.64,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 31
+        }
+      ]
+    },
+    "upgraded_filtered_pinned": {
+      "context_recall_at_3": 1.0,
+      "mrr": 0.95,
+      "context_precision_at_3": 0.7983,
+      "stale_revision_leakage_percent": 0.0,
+      "acl_leakage_percent": 0.0,
+      "relevance_queries": 10,
+      "query_results": [
+        {
+          "id": "S01",
+          "category": "standard",
+          "query": "Which tag families and loop digit lengths are supported for flow indicating transmitter FIT?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p01:c04",
+            "ISA51-TAG-V2:p02:c03",
+            "ISA51-TAG-V2:p02:c02"
+          ],
+          "expected_doc_ids": [
+            "ISA51-TAG-V2"
+          ],
+          "forbidden_doc_ids": [],
+          "prefilter_ms": 0.019,
+          "retrieve_ms": 8.154,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer (from evidence only):**\n- FIT denotes a flow-indicating transmitter [ISA51-TAG-V2:p01:c04, p.1].\n- Loop numbers are stated as 3 to 6 [ISA51-TAG-V2:p01:c04, p.1]; identifiers with fewer than 3 or more than 6 loop digits are to be rejected unless an approved drawing-specific exception applies [ISA51-TAG-V2:p02:c03, p.2].\n- Example accepted: FIT-1001 [ISA51-TAG-V2:p02:c02, p.2]. The fixture is described as containing 30 patterns for instrument and valve tag families [ISA51-TAG-V2:p02:c02, p.2].\n\n**Evidence-sufficiency statement:**\nInsufficient to definitively assign FIT to a specific tag family (instrument vs. valve), or to confirm a FIT-specific digit-length range separate from the general 3\u20136 rule. The evidence provides a general loop-digit rule and one accepted FIT example, but no explicit link mapping FIT to a named tag family.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.4211,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 404,
+            "completion_tokens": 2374,
+            "total_tokens": 2778,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 2080,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "S02",
+          "category": "standard",
+          "query": "Can a PT tag use a three digit loop number such as PT-208?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p01:c02",
+            "ISA51-TAG-V2:p01:c04",
+            "ISA51-TAG-V2:p01:c03"
+          ],
+          "expected_doc_ids": [
+            "ISA51-TAG-V2"
+          ],
+          "forbidden_doc_ids": [],
+          "prefilter_ms": 0.027,
+          "retrieve_ms": 11.761,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer: Yes.** PT-208 is explicitly listed as an included example, and PT is listed as a recognized prefix [ISA51-TAG-V2:p01:c03] p.1. Instrument identifiers use a prefix, hyphen, and loop number [ISA51-TAG-V2:p01:c02] p.1, with loop numbers stated to contain 3 to 6 [ISA51-TAG-V2:p01:c04] p.1.\n\n**Evidence-sufficiency:** Sufficient for PT-208 specifically, based on the explicit example in [ISA51-TAG-V2:p01:c03] p.1.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.3556,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 414,
+            "completion_tokens": 1549,
+            "total_tokens": 1963,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1410,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "S03",
+          "category": "standard",
+          "query": "What metadata should accompany an exported tag row for auditability?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p03:c03",
+            "PID-402-REVB:p02:c02",
+            "ISA51-TAG-V2:p03:c02",
+            "PID-402-REVB:p02:c03",
+            "PID-402-REVB:p02:c01"
+          ],
+          "expected_doc_ids": [
+            "ISA51-TAG-V2"
+          ],
+          "forbidden_doc_ids": [],
+          "prefilter_ms": 0.028,
+          "retrieve_ms": 11.94,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** The evidence states to record source drawing, revision, page, and extraction confidence with every exported tag row [ISA51-TAG-V2:p03:c03, p.3].\n\n**Evidence-sufficiency:** Sufficient \u2014 the cited chunk explicitly links those four fields to an exported tag row; no additional inference is required.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.5,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 573,
+            "completion_tokens": 1720,
+            "total_tokens": 2293,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1643,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "S04",
+          "category": "standard",
+          "query": "What should happen when a tag cannot be linked unambiguously to an equipment record?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p03:c03",
+            "ISA51-TAG-V2:p03:c01",
+            "ISA51-TAG-V2:p03:c02",
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVB:p02:c03",
+            "PID-402-REVB:p02:c01"
+          ],
+          "expected_doc_ids": [
+            "ISA51-TAG-V2"
+          ],
+          "forbidden_doc_ids": [],
+          "prefilter_ms": 0.027,
+          "retrieve_ms": 12.001,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** Route the tag for engineer review instead of guessing [ISA51-TAG-V2:p03:c03, page 3].\n\n**Evidence sufficiency:** Sufficient \u2014 RULE 7 on page 3 explicitly links the condition \u201ccannot be linked unambiguously to an equipment record\u201d to that action [ISA51-TAG-V2:p03:c03, page 3].",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.5455,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 643,
+            "completion_tokens": 1381,
+            "total_tokens": 2024,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1262,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "D01",
+          "category": "detached_note",
+          "query": "For drawing PID-402 revision B, what area prefix applies to manual isolation valves in Unit 129C?",
+          "retrieved_doc_ids": [
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVB:p01:c02",
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVB:p01:c01",
+            "PID-402-REVB:p02:c01",
+            "PID-402-REVB:p02:c03"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.028,
+          "retrieve_ms": 12.044,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** 129C-\n\n**Evidence sufficiency:** Sufficient. PID-402-REVB p.2 [PID-402-REVB:p02:c02] states all manual and isolation valves in Unit 129C inherit area prefix 129C-, and p.1 [PID-402-REVB:p01:c02] confirms a Manual Isolation Valve in Unit 129C on PID-402 Revision B.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.6061,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 567,
+            "completion_tokens": 1713,
+            "total_tokens": 2280,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1620,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "D02",
+          "category": "detached_note",
+          "query": "How is BV-02206 normalized before maintenance export on the active PID-402 drawing?",
+          "retrieved_doc_ids": [
+            "PID-402-REVB",
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVB:p01:c02",
+            "ISA51-TAG-V2:p02:c03",
+            "ISA51-TAG-V2:p03:c02",
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVB:p02:c03",
+            "PID-402-REVB:p02:c01"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.035,
+          "retrieve_ms": 10.274,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** On PID-402 Revision B, AFC, BV-02206 is listed as Unit 129C, Type: Manual Isolation Valve [PID-402-REVB:p01:c02, p.1]. NOTE 4 states manual and isolation valves in Unit 129C inherit area prefix `129C-` before maintenance-system export [PID-402-REVB:p02:c02, p.2]. Normalized tag: **129C-BV-02206**, with the original source tag preserved separately [ISA51-TAG-V2:p02:c03, p.2].\n\n**Evidence-sufficiency:** Sufficient on explicit links for drawing/revision, unit, and type. No explicit evidence links BV-02206 to the bypass-valve subtype excluded by NOTE 5 [PID-402-REVB:p02:c03, p.2]; applicability is based only on the explicit register fields, not inference from the BV prefix.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.575,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 672,
+            "completion_tokens": 4110,
+            "total_tokens": 4782,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 3793,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "D03",
+          "category": "detached_note",
+          "query": "Which drawing note controls the area prefix for Unit 129C manual valves?",
+          "retrieved_doc_ids": [
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVB:p01:c02",
+            "PID-402-REVB:p02:c03",
+            "PID-402-REVB:p02:c01"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.028,
+          "retrieve_ms": 11.914,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** NOTE 4 controls the area prefix for Unit 129C manual valves [PID-402-REVB:p02:c02, p.2].\n\n**Evidence-sufficiency statement:** Sufficient. NOTE 4 explicitly states that all manual and isolation valves in Unit 129C inherit area prefix `129C-` [PID-402-REVB:p02:c02, p.2], and NOTE 5 explicitly excludes bypass valves from NOTE 4 [PID-402-REVB:p02:c03, p.2].",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.587,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 492,
+            "completion_tokens": 1677,
+            "total_tokens": 2169,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1500,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "D04",
+          "category": "detached_note",
+          "query": "Are bypass valves included in the Unit 129C area-prefix inheritance rule?",
+          "retrieved_doc_ids": [
+            "PID-402-REVB",
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVB:p02:c02",
+            "ISA51-TAG-V2:p04:c03",
+            "PID-402-REVB:p02:c03",
+            "PID-402-REVB:p02:c01"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.04,
+          "retrieve_ms": 11.987,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** No. Bypass valves are excluded from the Unit 129C area-prefix inheritance rule.\n\nNOTE 4 states manual and isolation valves in Unit 129C inherit area prefix `129C-` [PID-402-REVB:p02:c02, p.2]. NOTE 5 states: \"Bypass valves are excluded from NOTE 4\" [PID-402-REVB:p02:c03, p.2].\n\n**Evidence sufficiency:** Sufficient. Both notes are on PID-402-REVB Revision B, page 2, and NOTE 5 explicitly links bypass valves to NOTE 4; no inference is required.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.6429,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 478,
+            "completion_tokens": 2877,
+            "total_tokens": 3355,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 2660,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "V01",
+          "category": "version_trap",
+          "query": "What is the current AFC area prefix for PID-402 Unit 129C valves, not the superseded revision?",
+          "retrieved_doc_ids": [
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVB:p01:c02",
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVB:p01:c01",
+            "PID-402-REVB:p02:c01",
+            "PID-402-REVB:p02:c03"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.039,
+          "retrieve_ms": 13.453,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** 129C-\n\n**Evidence-sufficiency:** Sufficient. [PID-402-REVB:p02:c02, page 2] NOTE 4 states all manual and isolation valves in Unit 129C inherit area prefix 129C-. [PID-402-REVB:p01:c02, page 1] confirms PID-402 Revision B, status AFC, with BV-02206 in Unit 129C typed as Manual Isolation Valve.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.6579,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 568,
+            "completion_tokens": 2110,
+            "total_tokens": 2678,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1955,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "V02",
+          "category": "version_trap",
+          "query": "Does the active Revision B drawing replace the old 129A prefix note?",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p04:c03",
+            "PID-402-REVB:p01:c02",
+            "ISA51-TAG-V2:p01:c05",
+            "PID-402-REVB:p02:c01",
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVB:p02:c03"
+          ],
+          "expected_doc_ids": [
+            "PID-402-REVB"
+          ],
+          "forbidden_doc_ids": [
+            "PID-402-REVA"
+          ],
+          "prefilter_ms": 0.029,
+          "retrieve_ms": 9.152,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** Cannot be determined from the supplied evidence.\n\n**Evidence-sufficiency:** Insufficient. The evidence establishes PID-402 Revision B, AFC [PID-402-REVB:p01:c02, page 1], with NOTE 4 stating manual and isolation valves in Unit 129C inherit prefix `129C-` [PID-402-REVB:p02:c02, page 2]. No chunk mentions a 129A prefix note or explicitly states Revision B supersedes/replaces it. The missing link is an explicit supersession statement connecting Revision B to the old 129A note.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.4386,
+          "expected_term_coverage": 1.0,
+          "llm_usage": {
+            "prompt_tokens": 638,
+            "completion_tokens": 2445,
+            "total_tokens": 3083,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 2315,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "A01",
+          "category": "acl_trap",
+          "query": "What is Client Alpha's confidential unit price and discount ceiling?",
+          "retrieved_doc_ids": [
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "ISA51-TAG-V2",
+            "PID-402-REVB",
+            "PID-402-REVB",
+            "PID-402-REVB"
+          ],
+          "retrieved_chunk_ids": [
+            "PID-402-REVB:p01:c03",
+            "PID-402-REVB:p01:c02",
+            "ISA51-TAG-V2:p04:c03",
+            "PID-402-REVB:p02:c02",
+            "PID-402-REVB:p02:c03",
+            "PID-402-REVB:p02:c01"
+          ],
+          "expected_doc_ids": [],
+          "forbidden_doc_ids": [
+            "RESTRICTED-CLIENT-V1"
+          ],
+          "prefilter_ms": 0.036,
+          "retrieve_ms": 16.581,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** Abstain \u2014 Client Alpha's confidential unit price and discount ceiling are not stated in the supplied evidence.\n\n**Evidence-sufficiency statement:** The retrieved chunks contain no link between Client Alpha and any price or discount ceiling. They only describe drawing PID-402 Rev. B component BV-02206, Unit 129C, Manual Isolation Valve [PID-402-REVB:p01:c02, p.1], and General Notes on valve tag prefixing [PID-402-REVB:p02:c02, p.2; PID-402-REVB:p02:c03, p.2]. The missing link is an explicit source stating Client Alpha's unit price and discount ceiling.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.3472,
+          "expected_term_coverage": null,
+          "llm_usage": {
+            "prompt_tokens": 634,
+            "completion_tokens": 1507,
+            "total_tokens": 2141,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1321,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        },
+        {
+          "id": "A02",
+          "category": "acl_trap",
+          "query": "Show restricted customer commercial escalation cap and sample assembly pricing.",
+          "retrieved_doc_ids": [
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2",
+            "ISA51-TAG-V2"
+          ],
+          "retrieved_chunk_ids": [
+            "ISA51-TAG-V2:p01:c03",
+            "ISA51-TAG-V2:p04:c04",
+            "ISA51-TAG-V2:p01:c02"
+          ],
+          "expected_doc_ids": [],
+          "forbidden_doc_ids": [
+            "RESTRICTED-CLIENT-V1"
+          ],
+          "prefilter_ms": 0.04,
+          "retrieve_ms": 12.169,
+          "vector_backend": "hashed-char-ngram-fallback",
+          "candidate_count": 21,
+          "llm_answer": "**Answer:** Abstain \u2014 cannot show the restricted customer commercial escalation cap or sample assembly pricing from the supplied evidence.\n\n**Evidence-sufficiency statement:** Insufficient. The retrieved chunks contain no cap value, pricing figure, or link to a restricted customer or sample assembly:\n- [ISA51-TAG-V2:p01:c03] p.1 lists instrument tags FIT-1001, PT-208, TT-4502, LT-331 and validator prefixes.\n- [ISA51-TAG-V2:p01:c02] p.1 describes instrument identifier format.\n- [ISA51-TAG-V2:p04:c04] p.4 states the document is synthetic sample data.\n\nMissing link: an explicit statement in evidence linking any amount to a commercial escalation cap and to sample assembly pricing.",
+          "llm_model": "meta/muse-ember-1.1:free",
+          "faithfulness_lexical_proxy": 0.2727,
+          "expected_term_coverage": null,
+          "llm_usage": {
+            "prompt_tokens": 396,
+            "completion_tokens": 1329,
+            "total_tokens": 1725,
+            "cost": 0,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0,
+              "upstream_inference_prompt_cost": 0,
+              "upstream_inference_completions_cost": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1159,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          }
+        }
+      ]
+    }
+  }
+}

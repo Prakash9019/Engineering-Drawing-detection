@@ -1,0 +1,589 @@
+{
+  "query": "Which tag formats and loop number lengths are supported for FIT instrument tags?",
+  "top_k": 3,
+  "role": "engineer",
+  "latest_only": true,
+  "pin_notes": false,
+  "retrieval_method": "BM25 + vector similarity fused with RRF (k=60)",
+  "vector_backend": "hashed-char-ngram-fallback",
+  "candidate_count": 21,
+  "retrieved_chunks": [
+    {
+      "chunk_id": "ISA51-TAG-V2:p01:c02",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 1,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "This recreated training standard is synthetic and is not an official ISA publication. RULE 1: Instrument identifiers use an alphabetic function prefix followed by a hyphen and a loop number.",
+      "rank": 1,
+      "rrf_score": 0.03226646,
+      "bm25_rank": 1,
+      "bm25_score": 5.532292,
+      "vector_rank": 3,
+      "vector_score": 0.350935,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p02:c03",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 2,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "RULE 4: Preserve the original source tag separately whenever a normalized maintenance-system tag is generated. RULE 5: Reject identifiers with fewer than 3 or more than 6 loop digits unless an approved drawing-specific exception",
+      "rank": 2,
+      "rrf_score": 0.03201844,
+      "bm25_rank": 4,
+      "bm25_score": 2.385047,
+      "vector_rank": 1,
+      "vector_score": 0.391046,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p02:c02",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 2,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "The fixture contains 30 regular-expression patterns for instrument and valve tag families. It accepts PT-208 and FIT-1001.",
+      "rank": 3,
+      "rrf_score": 0.03200205,
+      "bm25_rank": 3,
+      "bm25_score": 3.065116,
+      "vector_rank": 2,
+      "vector_score": 0.388351,
+      "pinned": false
+    }
+  ],
+  "all_ranked_scores": [
+    {
+      "chunk_id": "ISA51-TAG-V2:p01:c02",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 1,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "This recreated training standard is synthetic and is not an official ISA publication. RULE 1: Instrument identifiers use an alphabetic function prefix followed by a hyphen and a loop number.",
+      "rank": 1,
+      "rrf_score": 0.03226646,
+      "bm25_rank": 1,
+      "bm25_score": 5.532292,
+      "vector_rank": 3,
+      "vector_score": 0.350935,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p02:c03",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 2,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "RULE 4: Preserve the original source tag separately whenever a normalized maintenance-system tag is generated. RULE 5: Reject identifiers with fewer than 3 or more than 6 loop digits unless an approved drawing-specific exception",
+      "rank": 2,
+      "rrf_score": 0.03201844,
+      "bm25_rank": 4,
+      "bm25_score": 2.385047,
+      "vector_rank": 1,
+      "vector_score": 0.391046,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p02:c02",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 2,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "The fixture contains 30 regular-expression patterns for instrument and valve tag families. It accepts PT-208 and FIT-1001.",
+      "rank": 3,
+      "rrf_score": 0.03200205,
+      "bm25_rank": 3,
+      "bm25_score": 3.065116,
+      "vector_rank": 2,
+      "vector_score": 0.388351,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p01:c04",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 1,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "Loop numbers contain 3 to 6 RULE 3: FIT denotes a flow-indicating transmitter in this illustrative corpus.",
+      "rank": 4,
+      "rrf_score": 0.03175403,
+      "bm25_rank": 2,
+      "bm25_score": 4.269182,
+      "vector_rank": 4,
+      "vector_score": 0.340299,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p03:c02",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 3,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "MBOM mapping joins an extracted tag to an equipment register using drawing ID, revision and tag identity. match is insufficient when multiple drawings or revisions exist.",
+      "rank": 5,
+      "rrf_score": 0.03030999,
+      "bm25_rank": 7,
+      "bm25_score": 1.227066,
+      "vector_rank": 5,
+      "vector_score": 0.325759,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p01:c01",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 1,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "Synthetic Polaris RAG fixture Page 1 Instrument identification and syntax",
+      "rank": 6,
+      "rrf_score": 0.02946912,
+      "bm25_rank": 5,
+      "bm25_score": 2.241804,
+      "vector_rank": 11,
+      "vector_score": 0.247219,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p01:c05",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 1,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "A tag family alone does not establish process location or drawing revision.",
+      "rank": 7,
+      "rrf_score": 0.0289916,
+      "bm25_rank": 8,
+      "bm25_score": 1.159727,
+      "vector_rank": 10,
+      "vector_score": 0.26653,
+      "pinned": false
+    },
+    {
+      "chunk_id": "PID-402-REVB:p02:c03",
+      "doc_id": "PID-402-REVB",
+      "source": "PID_402_RevB_AFC.pdf",
+      "page_number": 2,
+      "drawing_id": "PID-402",
+      "revision": "B",
+      "status": "AFC",
+      "section_type": "governing_rule",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "NOTE 5: Bypass valves are excluded from NOTE 4 and retain their drawing-specific tag unless another approved note The General Notes block is intentionally on a separate page from the component register.",
+      "rank": 8,
+      "rrf_score": 0.02881426,
+      "bm25_rank": 12,
+      "bm25_score": 0.766916,
+      "vector_rank": 7,
+      "vector_score": 0.291501,
+      "pinned": false
+    },
+    {
+      "chunk_id": "PID-402-REVB:p02:c02",
+      "doc_id": "PID-402-REVB",
+      "source": "PID_402_RevB_AFC.pdf",
+      "page_number": 2,
+      "drawing_id": "PID-402",
+      "revision": "B",
+      "status": "AFC",
+      "section_type": "governing_rule",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "NOTE 4: Unless otherwise noted, all manual and isolation valves in Unit 129C inherit area prefix 129C- before the tag is exported to the maintenance system.",
+      "rank": 9,
+      "rrf_score": 0.02879039,
+      "bm25_rank": 11,
+      "bm25_score": 0.849086,
+      "vector_rank": 8,
+      "vector_score": 0.287648,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p03:c03",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 3,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "RULE 6: Record source drawing, revision, page and extraction confidence with every exported tag row. RULE 7: If a tag cannot be linked unambiguously to an equipment record, route it for engineer review instead of guessing.",
+      "rank": 10,
+      "rrf_score": 0.02877847,
+      "bm25_rank": 10,
+      "bm25_score": 1.080655,
+      "vector_rank": 9,
+      "vector_score": 0.283363,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p04:c04",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 4,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "This document is synthetic sample data generated for a technical assignment.",
+      "rank": 11,
+      "rrf_score": 0.02813853,
+      "bm25_rank": 17,
+      "bm25_score": 0.0,
+      "vector_rank": 6,
+      "vector_score": 0.300252,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p02:c01",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 2,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "Synthetic Polaris RAG fixture Page 2 Tag families and validation",
+      "rank": 12,
+      "rrf_score": 0.02800627,
+      "bm25_rank": 9,
+      "bm25_score": 1.159727,
+      "vector_rank": 14,
+      "vector_score": 0.222884,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p01:c03",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 1,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "include FIT-1001, PT-208, TT-4502 and LT-331. RULE 2: The sample validator recognizes FIT, PT, TT, LT, BV, GV, SDV and PSV prefixes.",
+      "rank": 13,
+      "rrf_score": 0.02797203,
+      "bm25_rank": 6,
+      "bm25_score": 1.941743,
+      "vector_rank": 18,
+      "vector_score": 0.145838,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p04:c02",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 4,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "RULE 8: Drawing-specific General Notes may add prefix, suffix or normalization requirements. Applicable notes take",
+      "rank": 14,
+      "rrf_score": 0.02722222,
+      "bm25_rank": 15,
+      "bm25_score": 0.0,
+      "vector_rank": 12,
+      "vector_score": 0.228922,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p03:c01",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 3,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "Synthetic Polaris RAG fixture Page 3 Equipment register mapping",
+      "rank": 15,
+      "rrf_score": 0.02685652,
+      "bm25_rank": 13,
+      "bm25_score": 0.0,
+      "vector_rank": 16,
+      "vector_score": 0.202186,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p04:c03",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 4,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "precedence over generic formatting examples. RULE 9: Do not apply a note unless drawing ID, revision, unit and component applicability are established by source",
+      "rank": 16,
+      "rrf_score": 0.02685652,
+      "bm25_rank": 16,
+      "bm25_score": 0.0,
+      "vector_rank": 13,
+      "vector_score": 0.228016,
+      "pinned": false
+    },
+    {
+      "chunk_id": "ISA51-TAG-V2:p04:c01",
+      "doc_id": "ISA51-TAG-V2",
+      "source": "ISA51_Tag_Standard_v2.pdf",
+      "page_number": 4,
+      "drawing_id": null,
+      "revision": "2",
+      "status": "AFC",
+      "section_type": "standard",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "Synthetic Polaris RAG fixture Page 4 Review and exceptions",
+      "rank": 17,
+      "rrf_score": 0.02601351,
+      "bm25_rank": 14,
+      "bm25_score": 0.0,
+      "vector_rank": 20,
+      "vector_score": 0.115843,
+      "pinned": false
+    },
+    {
+      "chunk_id": "PID-402-REVB:p01:c02",
+      "doc_id": "PID-402-REVB",
+      "source": "PID_402_RevB_AFC.pdf",
+      "page_number": 1,
+      "drawing_id": "PID-402",
+      "revision": "B",
+      "status": "AFC",
+      "section_type": "component_register",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "DRAWING: PID-402 | REVISION: B | STATUS: AFC (Approved for Construction) COMPONENT: BV-02206 | UNIT: 129C | TYPE: Manual Isolation Valve | IN_HOLD_CLOUD: False",
+      "rank": 18,
+      "rrf_score": 0.02599156,
+      "bm25_rank": 19,
+      "bm25_score": 0.0,
+      "vector_rank": 15,
+      "vector_score": 0.215099,
+      "pinned": false
+    },
+    {
+      "chunk_id": "PID-402-REVB:p01:c03",
+      "doc_id": "PID-402-REVB",
+      "source": "PID_402_RevB_AFC.pdf",
+      "page_number": 1,
+      "drawing_id": "PID-402",
+      "revision": "B",
+      "status": "AFC",
+      "section_type": "component_register",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "The component identity, unit and subtype are explicitly linked in this active synthetic revision.",
+      "rank": 19,
+      "rrf_score": 0.02548701,
+      "bm25_rank": 20,
+      "bm25_score": 0.0,
+      "vector_rank": 17,
+      "vector_score": 0.146887,
+      "pinned": false
+    },
+    {
+      "chunk_id": "PID-402-REVB:p01:c01",
+      "doc_id": "PID-402-REVB",
+      "source": "PID_402_RevB_AFC.pdf",
+      "page_number": 1,
+      "drawing_id": "PID-402",
+      "revision": "B",
+      "status": "AFC",
+      "section_type": "component_register",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "Synthetic Polaris RAG fixture Page 1 PID-402 component register — Revision B",
+      "rank": 20,
+      "rrf_score": 0.02547874,
+      "bm25_rank": 18,
+      "bm25_score": 0.0,
+      "vector_rank": 19,
+      "vector_score": 0.119072,
+      "pinned": false
+    },
+    {
+      "chunk_id": "PID-402-REVB:p02:c01",
+      "doc_id": "PID-402-REVB",
+      "source": "PID_402_RevB_AFC.pdf",
+      "page_number": 2,
+      "drawing_id": "PID-402",
+      "revision": "B",
+      "status": "AFC",
+      "section_type": "governing_rule",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "text": "Synthetic Polaris RAG fixture Page 2 General Notes — Revision B",
+      "rank": 21,
+      "rrf_score": 0.02469136,
+      "bm25_rank": 21,
+      "bm25_score": 0.0,
+      "vector_rank": 21,
+      "vector_score": 0.11035,
+      "pinned": false
+    }
+  ],
+  "answer": "**Answer:**\n- General format stated: alphabetic function prefix followed by a hyphen and a loop number [ISA51-TAG-V2:p01:c02, page 1].\n- General loop-length rule stated: reject identifiers with fewer than 3 or more than 6 loop digits unless an approved drawing-specific exception [ISA51-TAG-V2:p02:c03, page 2].\n- FIT example stated: the fixture accepts FIT-1001 [ISA51-TAG-V2:p02:c02, page 2].\n\n**Evidence-sufficiency statement:**\nInsufficient to confirm FIT-specific supported formats and loop lengths. No retrieved chunk explicitly links FIT instrument tags to the scope of RULE 1 or RULE 5, or lists FIT patterns beyond the single accepted example FIT-1001.",
+  "provider": "OpenRouter",
+  "model": "meta/muse-ember-1.1:free",
+  "requested_model": "meta/muse-ember-1.1:free",
+  "generation_id": "gen-1797302392-JUtKZ0eJu05kuhp8DEYN",
+  "usage": {
+    "prompt_tokens": 413,
+    "completion_tokens": 2940,
+    "total_tokens": 3353,
+    "cost": 0,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0,
+      "upstream_inference_prompt_cost": 0,
+      "upstream_inference_completions_cost": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 2692,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "cost": {
+    "estimated_usd": null,
+    "projected_usd_per_1000_queries": null,
+    "note": "Set OPENROUTER_INPUT_USD_PER_1M and OPENROUTER_OUTPUT_USD_PER_1M to enable cost estimation."
+  },
+  "timing_ms": {
+    "pdf_parse_ms": 141.914,
+    "prefilter_ms": 0.017,
+    "hybrid_retrieve_ms": 8.515,
+    "llm_ms": 20625.745,
+    "total_ms": 20776.254
+  },
+  "security": {
+    "acl_filter_before_scoring": true,
+    "superseded_filter_before_scoring": true,
+    "retrieved_text_is_untrusted": true
+  },
+  "recreated_data_notice": "All generated PDFs are watermarked synthetic sample data, not real client drawings or official standards.",
+  "langfuse_status": "disabled_no_credentials"
+}
