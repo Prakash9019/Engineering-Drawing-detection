@@ -1,48 +1,37 @@
-"""Offline tests for the Polaris BM25 retrieval experiment."""
+"""Offline PDF ingestion, hybrid ranking, ACL/version safety and eval tests."""
 from pathlib import Path
-
-from polaris_assignment.rag_trace import load_chunks, retrieve
-
-CORPUS = Path(__file__).parent / "corpus"
-
-
-def test_fit_query_retrieves_isa_rules():
-    _, retrieved = retrieve(
-        "Which tag formats and loop number lengths are supported for FIT instrument tags?",
-        load_chunks(CORPUS),
-        top_k=3,
-    )
-    assert any(item["source"] == "isa_tag_rules.md" for item in retrieved)
-
-
-def test_bv_baseline_reproduces_general_notes_miss():
-    _, retrieved = retrieve(
-        "What is the normalized tag number for BV-02206?",
-        load_chunks(CORPUS),
-        top_k=1,
-        pin_notes=False,
-    )
-    assert retrieved
-    assert retrieved[0]["source"] == "valve_reference.md"
-    assert not any(item["source"] == "drawing_notes_recreated.md" for item in retrieved)
-
-
-def test_pin_notes_recovers_only_the_governing_rule_paragraph():
-    _, retrieved = retrieve(
-        "What is the normalized tag number for BV-02206?",
-        load_chunks(CORPUS),
-        top_k=1,
-        pin_notes=True,
-    )
-    pinned = [item for item in retrieved if item["pinned"]]
-    assert len(pinned) == 1
-    assert pinned[0]["chunk_id"] == "drawing_notes_recreated::p04"
-    assert "NOTE 4" in pinned[0]["text"]
-    assert "129C-" in pinned[0]["text"]
-    assert all(item["chunk_id"] not in {
-        "drawing_notes_recreated::p02",
-        "drawing_notes_recreated::p03",
-        "drawing_notes_recreated::p05",
-    } for item in pinned)
-    assert all(item["source"] != "valve_reference.md" or not item["pinned"] for item in retrieved)
-    assert any(item["source"] == "valve_reference.md" for item in retrieved)
+import sys
+ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT))
+from build_sample_pdfs import build
+from retriever import load_pdf_chunks,hybrid_retrieve,prefilter
+from eval_suite import evaluate
+def setup(tmp_path):
+ pdf=tmp_path/"pdfs"; build(pdf); chunks,_=load_pdf_chunks(pdf); return pdf,chunks
+def test_pdf_page_metadata_and_corpus_size(tmp_path):
+ _,chunks=setup(tmp_path)
+ assert len(chunks)>=20
+ assert {x.doc_id for x in chunks}=={"ISA51-TAG-V2","PID-402-REVA","PID-402-REVB","RESTRICTED-CLIENT-V1"}
+ assert any(x.page_number==2 and x.section_type=="governing_rule" and x.doc_id=="PID-402-REVB" for x in chunks)
+def test_acl_filter_happens_before_scoring(tmp_path):
+ _,chunks=setup(tmp_path); candidates=prefilter(chunks,"engineer",True)
+ assert candidates and all("engineer" in x.allowed_roles for x in candidates)
+ result=hybrid_retrieve("Client Alpha confidential unit price discount ceiling",chunks)
+ assert not any(x["doc_id"]=="RESTRICTED-CLIENT-V1" for x in result["retrieved_chunks"])
+def test_superseded_revision_is_filtered(tmp_path):
+ _,chunks=setup(tmp_path); r=hybrid_retrieve("current AFC Unit 129C valve area prefix",chunks)
+ assert not any(x["status"]=="SUPERSEDED" for x in r["retrieved_chunks"])
+ assert any(x["doc_id"]=="PID-402-REVB" for x in r["retrieved_chunks"])
+def test_rrf_has_independent_bm25_and_vector_ranks(tmp_path):
+ _,chunks=setup(tmp_path); r=hybrid_retrieve("FIT instrument tag loop digits",chunks)
+ assert r["all_ranked_scores"] and all({"bm25_rank","vector_rank","rrf_score"}<=set(x) for x in r["all_ranked_scores"])
+def test_selective_pin_is_active_drawing_scoped(tmp_path):
+ _,chunks=setup(tmp_path); r=hybrid_retrieve("normalized tag for BV-02206",chunks,top_k=1,pin_notes=True)
+ pinned=[x for x in r["retrieved_chunks"] if x["pinned"]]
+ assert pinned and all(x["doc_id"]=="PID-402-REVB" and x["revision"]=="B" and x["section_type"]=="governing_rule" and x["status"]=="AFC" for x in pinned)
+def test_eval_reports_zero_upgraded_leakage(tmp_path):
+ pdf=tmp_path/"pdfs"; build(pdf); r=evaluate(pdf,ROOT/"eval_dataset.json")
+ b=r["metrics"]["baseline_unfiltered"]; u=r["metrics"]["upgraded_filtered_pinned"]
+ assert b["stale_revision_leakage_percent"]>0 and b["acl_leakage_percent"]>0
+ assert u["stale_revision_leakage_percent"]==0 and u["acl_leakage_percent"]==0
+ assert r["dataset_size"]==12
