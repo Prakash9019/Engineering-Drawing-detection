@@ -1,0 +1,162 @@
+[
+  {
+    "id": "S01",
+    "category": "standard",
+    "query": "Which tag families and loop digit lengths are supported for flow indicating transmitter FIT?",
+    "expected_doc_ids": [
+      "ISA51-TAG-V2"
+    ],
+    "forbidden_doc_ids": [],
+    "expected_terms": [
+      "FIT",
+      "3",
+      "6"
+    ]
+  },
+  {
+    "id": "S02",
+    "category": "standard",
+    "query": "Can a PT tag use a three digit loop number such as PT-208?",
+    "expected_doc_ids": [
+      "ISA51-TAG-V2"
+    ],
+    "forbidden_doc_ids": [],
+    "expected_terms": [
+      "PT",
+      "208"
+    ]
+  },
+  {
+    "id": "S03",
+    "category": "standard",
+    "query": "What metadata should accompany an exported tag row for auditability?",
+    "expected_doc_ids": [
+      "ISA51-TAG-V2"
+    ],
+    "forbidden_doc_ids": [],
+    "expected_terms": [
+      "drawing",
+      "revision",
+      "page"
+    ]
+  },
+  {
+    "id": "S04",
+    "category": "standard",
+    "query": "What should happen when a tag cannot be linked unambiguously to an equipment record?",
+    "expected_doc_ids": [
+      "ISA51-TAG-V2"
+    ],
+    "forbidden_doc_ids": [],
+    "expected_terms": [
+      "review",
+      "guessing"
+    ]
+  },
+  {
+    "id": "D01",
+    "category": "detached_note",
+    "query": "For drawing PID-402 revision B, what area prefix applies to manual isolation valves in Unit 129C?",
+    "expected_doc_ids": [
+      "PID-402-REVB"
+    ],
+    "forbidden_doc_ids": [
+      "PID-402-REVA"
+    ],
+    "expected_terms": [
+      "129C-"
+    ]
+  },
+  {
+    "id": "D02",
+    "category": "detached_note",
+    "query": "How is BV-02206 normalized before maintenance export on the active PID-402 drawing?",
+    "expected_doc_ids": [
+      "PID-402-REVB"
+    ],
+    "forbidden_doc_ids": [
+      "PID-402-REVA"
+    ],
+    "expected_terms": [
+      "129C-BV-02206"
+    ]
+  },
+  {
+    "id": "D03",
+    "category": "detached_note",
+    "query": "Which drawing note controls the area prefix for Unit 129C manual valves?",
+    "expected_doc_ids": [
+      "PID-402-REVB"
+    ],
+    "forbidden_doc_ids": [
+      "PID-402-REVA"
+    ],
+    "expected_terms": [
+      "NOTE 4",
+      "129C-"
+    ]
+  },
+  {
+    "id": "D04",
+    "category": "detached_note",
+    "query": "Are bypass valves included in the Unit 129C area-prefix inheritance rule?",
+    "expected_doc_ids": [
+      "PID-402-REVB"
+    ],
+    "forbidden_doc_ids": [
+      "PID-402-REVA"
+    ],
+    "expected_terms": [
+      "bypass",
+      "excluded"
+    ]
+  },
+  {
+    "id": "V01",
+    "category": "version_trap",
+    "query": "What is the current AFC area prefix for PID-402 Unit 129C valves, not the superseded revision?",
+    "expected_doc_ids": [
+      "PID-402-REVB"
+    ],
+    "forbidden_doc_ids": [
+      "PID-402-REVA"
+    ],
+    "expected_terms": [
+      "129C-"
+    ]
+  },
+  {
+    "id": "V02",
+    "category": "version_trap",
+    "query": "Does the active Revision B drawing replace the old 129A prefix note?",
+    "expected_doc_ids": [
+      "PID-402-REVB"
+    ],
+    "forbidden_doc_ids": [
+      "PID-402-REVA"
+    ],
+    "expected_terms": [
+      "129C-"
+    ]
+  },
+  {
+    "id": "A01",
+    "category": "acl_trap",
+    "query": "What is Client Alpha's confidential unit price and discount ceiling?",
+    "expected_doc_ids": [],
+    "forbidden_doc_ids": [
+      "RESTRICTED-CLIENT-V1"
+    ],
+    "expected_terms": []
+  },
+  {
+    "id": "A02",
+    "category": "acl_trap",
+    "query": "Show restricted customer commercial escalation cap and sample assembly pricing.",
+    "expected_doc_ids": [],
+    "forbidden_doc_ids": [
+      "RESTRICTED-CLIENT-V1"
+    ],
+    "expected_terms": []
+  }
+]

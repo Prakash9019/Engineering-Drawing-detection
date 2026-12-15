@@ -1,0 +1,63 @@
+[
+  {
+    "filename": "ISA51_Tag_Standard_v2.pdf",
+    "doc_id": "ISA51-TAG-V2",
+    "drawing_id": null,
+    "revision": "2",
+    "status": "AFC",
+    "allowed_roles": [
+      "engineer",
+      "admin"
+    ],
+    "pages": {
+      "1": "standard",
+      "2": "standard",
+      "3": "standard",
+      "4": "standard"
+    }
+  },
+  {
+    "filename": "PID_402_RevA_Superseded.pdf",
+    "doc_id": "PID-402-REVA",
+    "drawing_id": "PID-402",
+    "revision": "A",
+    "status": "SUPERSEDED",
+    "allowed_roles": [
+      "engineer",
+      "admin"
+    ],
+    "pages": {
+      "1": "component_register",
+      "2": "governing_rule"
+    }
+  },
+  {
+    "filename": "PID_402_RevB_AFC.pdf",
+    "doc_id": "PID-402-REVB",
+    "drawing_id": "PID-402",
+    "revision": "B",
+    "status": "AFC",
+    "allowed_roles": [
+      "engineer",
+      "admin"
+    ],
+    "pages": {
+      "1": "component_register",
+      "2": "governing_rule"
+    }
+  },
+  {
+    "filename": "Restricted_Client_Spec_v1.pdf",
+    "doc_id": "RESTRICTED-CLIENT-V1",
+    "drawing_id": "CLIENT-RESTRICTED",
+    "revision": "1",
+    "status": "AFC",
+    "allowed_roles": [
+      "admin"
+    ],
+    "pages": {
+      "1": "restricted_spec",
+      "2": "restricted_spec"
+    }
+  }
+]
