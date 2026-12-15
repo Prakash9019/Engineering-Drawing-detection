@@ -58,7 +58,19 @@ def _vectors(texts):
   except Exception: pass
  return [_hash_vector(tokenize(x)) for x in texts],"hashed-char-ngram-fallback"
 def prefilter(chunks,role="engineer",latest_only=True):
- return [c for c in chunks if role in c.allowed_roles and (not latest_only or c.status.upper()!="SUPERSEDED")]
+ eligible=[c for c in chunks if role in c.allowed_roles and (not latest_only or c.status.upper()!="SUPERSEDED")]
+ if not latest_only:
+  return eligible
+ def revision_key(value):
+  value=str(value).strip().upper()
+  return (1,int(value)) if value.isdigit() else (0,value)
+ latest={}
+ for chunk in eligible:
+  if chunk.drawing_id:
+   current=latest.get(chunk.drawing_id)
+   if current is None or revision_key(chunk.revision)>revision_key(current):
+    latest[chunk.drawing_id]=chunk.revision
+ return [c for c in eligible if not c.drawing_id or c.revision==latest[c.drawing_id]]
 def _bm25(query_tokens,chunks):
  if not chunks:return []
  avg=sum(len(c.tokens) for c in chunks)/len(chunks) or 1
