@@ -1,0 +1,65 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 473 >>
+stream
+BT /F1 9 Tf 48 790 Td 13 TL ([RECREATED SAMPLE DATA - SYNTHETIC FIXTURE]) Tj T* (Instrument identification and syntax) Tj T* (Synthetic training fixture; not an official ISA publication.) Tj T* (RULE 1: Instrument tags use an alphabetic function prefix, hyphen and loop number.) Tj T* (RULE 2: Supported prefixes include FIT, PT, TT, LT, BV, GV, SDV and PSV.) Tj T* (RULE 3: Loop numbers contain 3 to 6 digits; examples include PT-208 and FIT-1001.) Tj T* (Page 1) Tj T* ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 415 >>
+stream
+BT /F1 9 Tf 48 790 Td 13 TL ([RECREATED SAMPLE DATA - SYNTHETIC FIXTURE]) Tj T* (Tag families and validation) Tj T* (The sample validator contains 30 regular-expression patterns for tag families.) Tj T* (RULE 4: Preserve the original source tag separately from normalized maintenance tags.) Tj T* (RULE 5: Reject fewer than 3 or more than 6 loop digits unless an approved exception applies.) Tj T* (Page 2) Tj T* ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 388 >>
+stream
+BT /F1 9 Tf 48 790 Td 13 TL ([RECREATED SAMPLE DATA - SYNTHETIC FIXTURE]) Tj T* (Equipment register mapping) Tj T* (MBOM mapping joins extracted tags by drawing ID, revision and tag identity.) Tj T* (RULE 6: Record source drawing, revision, page and extraction confidence.) Tj T* (RULE 7: Route ambiguous equipment matches for engineer review instead of guessing.) Tj T* (Page 3) Tj T* ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 371 >>
+stream
+BT /F1 9 Tf 48 790 Td 13 TL ([RECREATED SAMPLE DATA - SYNTHETIC FIXTURE]) Tj T* (Review and exceptions) Tj T* (RULE 8: Applicable drawing-specific General Notes can add prefix or normalization rules.) Tj T* (RULE 9: Verify drawing, revision, unit and component applicability before applying a note.) Tj T* (All contents are synthetic sample data.) Tj T* (Page 4) Tj T* ET
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000134 00000 n 
+0000000204 00000 n 
+0000000330 00000 n 
+0000000854 00000 n 
+0000000980 00000 n 
+0000001446 00000 n 
+0000001572 00000 n 
+0000002011 00000 n 
+0000002139 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R >>
+startxref
+2562
+%%EOF
